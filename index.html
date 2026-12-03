@@ -60,6 +60,7 @@
   .msg.bad { border-color: var(--bad); }
   .foot { margin-top: 16px; font-size: 14px; color: var(--dim); line-height: 1.5; }
 
+  a.btnlike { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; min-height: 48px; padding: 0 24px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #06222b; font-weight: 600; text-decoration: none; }
   button.small { min-height: 44px; padding: 0 18px; font-size: 16px; }
   .slope-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .accel { margin-top: 16px; }
@@ -139,7 +140,7 @@
 </head>
 <body>
 <header>
-  <h1>GPS műszerfal <small style="font-size:12px;color:var(--dim);font-weight:400">v11.28</small></h1>
+  <h1>GPS műszerfal <small style="font-size:12px;color:var(--dim);font-weight:400">v11.29</small></h1>
   <span class="frost" id="frost" hidden></span>
   <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span></div>
 </header>
@@ -273,6 +274,12 @@
       <div class="seg">
         <button type="button" data-k="chg" data-v="off">Ki</button><button type="button" data-k="chg" data-v="fast">Gyorstöltők</button><button type="button" data-k="chg" data-v="all">Összes töltő</button>
       </div></div>
+    <div class="cfgrow"><div class="cfgl">Hívás (próba)</div>
+      <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center">
+        <input id="callNum" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" style="flex:1;min-width:0;font-size:18px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+        <a id="callBtn" class="btnlike" href="#" aria-disabled="true">Hívás</a>
+      </div>
+      <div class="sub" style="font-size:14px">Ha a gomb megnyomása után nem történik semmi, az autó böngészője nem indít hívást.</div></div>
     <div class="cfgrow"><div class="cfgl">TomTom API-kulcs (forgalmi adatokhoz)</div>
       <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
         <input id="ttKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API-kulcs" style="flex:1;min-width:0;font-size:18px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
@@ -293,7 +300,7 @@
 
 <p class="foot">A magasság a GPS-vevő által mért érték, a tengerszint feletti magasságtól néhány métert eltérhet, és a vízszintes helyzetnél kevésbé pontos. Ha a böngésző nem ad magasságot, a mező „nincs adat” értéket mutat. Az emelkedőt a legutóbbi kb. 60 méteres szakasz magasságváltozásából számolja, ezért haladás közben mutat értéket, és néhány százalékkal ingadozhat. 2% alatt az utat síknak veszi. A gyorsulás a legutóbbi 2 másodperc sebességváltozásából számolódik (±3 m/s² a sáv széle), a sáv alatt látszik az adatforrás. A km/h érték tizedessel akkor látszik, ha a GPS-pozíciókból számolt, átlagolt sebesség legfeljebb 3 km/h-val tér el az autó értékétől, különben az autó egész értéke látszik. A „km/h” felirat zöld, ha számított érték látszik, szürke, ha az autó értéke. A név előtti „!” azt jelzi, hogy a kereszteződésnél a térképen nincs jelölt tábla vagy lámpa, tehát ott jobbkéz-szabály lehet, de a térkép hiányos lehet, ezért figyelj oda. A körforgalmat, az egyirányú utcákat és a behajtási tilalmakat az OpenStreetMap adataiból számolja, a táblákat nem látja, az időszakos tilalmakat pedig nem veszi figyelembe, ezért csak tájékoztató jellegű. A város és az utcák az OpenStreetMap adataiból jönnek (Overpass és Nominatim szolgáltatás), ehhez internetkapcsolat kell, és az aktuális pozíciót elküldi ezeknek a szolgáltatásoknak. Az időjárást az Open-Meteo adja, ehhez kb. 1 km pontosságra kerekített pozíciót küld. A sebességkorlát, a gyalogátkelők, a fekvőrendőrök és a vasúti átjárók is a térképről jönnek, ezért hiányozhatnak vagy elavultak lehetnek. A szaggatott sárga keretű sebességtábla becsült korlátot jelent: ha az út lakóút és nincs rajta korlát megadva, 50 km/h-val számol. Településen kívül (névtelen vagy számozott országúton, autóúton, gyors haladásnál földúton vagy névtelen mellékúton) az oldal útszám-jelvényt mutat, és 500 m-ig néz előre; a sebességkorlát ilyenkor ismeretlen esetben becsült (130 autópálya, 110 autóút, 90 többi út). A fagyveszély a levegő hőmérsékletéből és a csapadékból következik, az útfelszín ennél hidegebb lehet.</p>
 
-<p class="foot" id="ver">Verzió: 11.28</p>
+<p class="foot" id="ver">Verzió: 11.29</p>
 
 <script>
 (function () {
@@ -1399,6 +1406,20 @@
     });
     poiShow(false);
   }
+  // Hívás-próba: tel: link; a szám a böngészőben mentődik
+  (function () {
+    var inp = $("callNum"), a = $("callBtn");
+    try { inp.value = localStorage.getItem("callNum") || ""; } catch (e) {}
+    function upd() {
+      var n = inp.value.replace(/[^\d+]/g, "");
+      try { localStorage.setItem("callNum", inp.value); } catch (e) {}
+      if (n.length >= 3) { a.setAttribute("href", "tel:" + n); a.removeAttribute("aria-disabled"); a.style.opacity = ""; }
+      else { a.setAttribute("href", "#"); a.setAttribute("aria-disabled", "true"); a.style.opacity = ".5"; }
+    }
+    a.addEventListener("click", function (ev) { if (a.getAttribute("aria-disabled") === "true") ev.preventDefault(); });
+    inp.addEventListener("input", upd);
+    upd();
+  })();
   // Beállítások (mentve a böngészőben)
   function paintCfg() {
     var bs = document.querySelectorAll("#cfgTile .seg button");
