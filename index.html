@@ -60,6 +60,15 @@
   .msg.bad { border-color: var(--bad); }
   .foot { margin-top: 16px; font-size: 14px; color: var(--dim); line-height: 1.5; }
 
+  .callbar { display: flex; gap: 12px; margin-bottom: 14px; }
+  .callbar[hidden] { display: none; }
+  .callbar button { flex: 1 1 0; min-width: 0; min-height: 64px; font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .callset { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .cin { flex: 1 1 200px; min-width: 0; font-size: 18px; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  .cin.wideinp { flex: 2 1 320px; }
+  .askwrap { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .askwrap[hidden] { display: none; }
+  .ask { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; padding: 24px; max-width: 560px; font-size: 22px; line-height: 1.4; }
   a.btnlike { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; min-height: 48px; padding: 0 24px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #06222b; font-weight: 600; text-decoration: none; }
   button.small { min-height: 44px; padding: 0 18px; font-size: 16px; }
   .slope-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -140,10 +149,11 @@
 </head>
 <body>
 <header>
-  <h1>GPS műszerfal <small style="font-size:12px;color:var(--dim);font-weight:400">v11.29</small></h1>
+  <h1>GPS műszerfal <small style="font-size:12px;color:var(--dim);font-weight:400">v11.30</small></h1>
   <span class="frost" id="frost" hidden></span>
   <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span></div>
 </header>
+<div class="callbar" id="callBar" hidden></div>
 
 <main class="grid">
   <section class="tile hero">
@@ -274,12 +284,27 @@
       <div class="seg">
         <button type="button" data-k="chg" data-v="off">Ki</button><button type="button" data-k="chg" data-v="fast">Gyorstöltők</button><button type="button" data-k="chg" data-v="all">Összes töltő</button>
       </div></div>
-    <div class="cfgrow"><div class="cfgl">Hívás (próba)</div>
-      <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center">
-        <input id="callNum" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" style="flex:1;min-width:0;font-size:18px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
-        <a id="callBtn" class="btnlike" href="#" aria-disabled="true">Hívás</a>
+    <div class="cfgrow"><div class="cfgl">Hívógomb 1 (a cím 300 m-es körzetében kérdés nélkül hív)</div>
+      <div class="callset">
+        <input id="c0_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">
+        <input id="c0_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
+        <input id="c0_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">
       </div>
-      <div class="sub" style="font-size:14px">Ha a gomb megnyomása után nem történik semmi, az autó böngészője nem indít hívást.</div></div>
+      <div class="sub" id="c0_s" style="font-size:14px"></div></div>
+    <div class="cfgrow"><div class="cfgl">Hívógomb 2 (a cím 300 m-es körzetében kérdés nélkül hív)</div>
+      <div class="callset">
+        <input id="c1_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">
+        <input id="c1_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
+        <input id="c1_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">
+      </div>
+      <div class="sub" id="c1_s" style="font-size:14px"></div></div>
+    <div class="cfgrow"><div class="cfgl">Hívógomb 3 (a cím 300 m-es körzetében kérdés nélkül hív)</div>
+      <div class="callset">
+        <input id="c2_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">
+        <input id="c2_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
+        <input id="c2_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">
+      </div>
+      <div class="sub" id="c2_s" style="font-size:14px"></div></div>
     <div class="cfgrow"><div class="cfgl">TomTom API-kulcs (forgalmi adatokhoz)</div>
       <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
         <input id="ttKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API-kulcs" style="flex:1;min-width:0;font-size:18px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
@@ -288,6 +313,7 @@
       <div class="sub" id="ttStat" style="font-size:14px">Nincs kulcs megadva.</div></div>
   </section>
 </main>
+<div class="askwrap" id="callAsk" hidden><div class="ask"><div id="askTxt"></div><div class="actions"><button class="primary" id="askYes" type="button">Hívás</button><button id="askNo" type="button">Mégsem</button></div></div></div>
 
 <div class="actions">
   <button id="stopBtn" type="button" hidden>Leállítás</button>
@@ -300,7 +326,7 @@
 
 <p class="foot">A magasság a GPS-vevő által mért érték, a tengerszint feletti magasságtól néhány métert eltérhet, és a vízszintes helyzetnél kevésbé pontos. Ha a böngésző nem ad magasságot, a mező „nincs adat” értéket mutat. Az emelkedőt a legutóbbi kb. 60 méteres szakasz magasságváltozásából számolja, ezért haladás közben mutat értéket, és néhány százalékkal ingadozhat. 2% alatt az utat síknak veszi. A gyorsulás a legutóbbi 2 másodperc sebességváltozásából számolódik (±3 m/s² a sáv széle), a sáv alatt látszik az adatforrás. A km/h érték tizedessel akkor látszik, ha a GPS-pozíciókból számolt, átlagolt sebesség legfeljebb 3 km/h-val tér el az autó értékétől, különben az autó egész értéke látszik. A „km/h” felirat zöld, ha számított érték látszik, szürke, ha az autó értéke. A név előtti „!” azt jelzi, hogy a kereszteződésnél a térképen nincs jelölt tábla vagy lámpa, tehát ott jobbkéz-szabály lehet, de a térkép hiányos lehet, ezért figyelj oda. A körforgalmat, az egyirányú utcákat és a behajtási tilalmakat az OpenStreetMap adataiból számolja, a táblákat nem látja, az időszakos tilalmakat pedig nem veszi figyelembe, ezért csak tájékoztató jellegű. A város és az utcák az OpenStreetMap adataiból jönnek (Overpass és Nominatim szolgáltatás), ehhez internetkapcsolat kell, és az aktuális pozíciót elküldi ezeknek a szolgáltatásoknak. Az időjárást az Open-Meteo adja, ehhez kb. 1 km pontosságra kerekített pozíciót küld. A sebességkorlát, a gyalogátkelők, a fekvőrendőrök és a vasúti átjárók is a térképről jönnek, ezért hiányozhatnak vagy elavultak lehetnek. A szaggatott sárga keretű sebességtábla becsült korlátot jelent: ha az út lakóút és nincs rajta korlát megadva, 50 km/h-val számol. Településen kívül (névtelen vagy számozott országúton, autóúton, gyors haladásnál földúton vagy névtelen mellékúton) az oldal útszám-jelvényt mutat, és 500 m-ig néz előre; a sebességkorlát ilyenkor ismeretlen esetben becsült (130 autópálya, 110 autóút, 90 többi út). A fagyveszély a levegő hőmérsékletéből és a csapadékból következik, az útfelszín ennél hidegebb lehet.</p>
 
-<p class="foot" id="ver">Verzió: 11.29</p>
+<p class="foot" id="ver">Verzió: 11.30</p>
 
 <script>
 (function () {
@@ -1406,20 +1432,65 @@
     });
     poiShow(false);
   }
-  // Hívás-próba: tel: link; a szám a böngészőben mentődik
-  (function () {
-    var inp = $("callNum"), a = $("callBtn");
-    try { inp.value = localStorage.getItem("callNum") || ""; } catch (e) {}
-    function upd() {
-      var n = inp.value.replace(/[^\d+]/g, "");
-      try { localStorage.setItem("callNum", inp.value); } catch (e) {}
-      if (n.length >= 3) { a.setAttribute("href", "tel:" + n); a.removeAttribute("aria-disabled"); a.style.opacity = ""; }
-      else { a.setAttribute("href", "#"); a.setAttribute("aria-disabled", "true"); a.style.opacity = ".5"; }
-    }
-    a.addEventListener("click", function (ev) { if (a.getAttribute("aria-disabled") === "true") ev.preventDefault(); });
-    inp.addEventListener("input", upd);
-    upd();
-  })();
+  // Gyorshívó gombok (3 db): felirat, szám, cím. A cím 300 m-es körzetében kérdés nélkül hív, egyébként megerősítést kér.
+  var CALLS = [{ l: "", n: "", a: "" }, { l: "", n: "", a: "" }, { l: "", n: "", a: "" }], pendingNum = "";
+  try { var cj = JSON.parse(localStorage.getItem("calls") || "null"); if (cj && cj.length) for (var ci = 0; ci < 3; ci++) if (cj[ci]) CALLS[ci] = cj[ci]; } catch (e) {}
+  function saveCalls() { try { localStorage.setItem("calls", JSON.stringify(CALLS)); } catch (e) {} }
+  function cleanNum(x) { return (x || "").replace(/[^\d+]/g, ""); }
+  function dial(num) { var a = document.createElement("a"); a.href = "tel:" + num; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+  function pressCall(i) {
+    var e = CALLS[i], num = cleanNum(e.n), a = (e.a || "").trim(), dist = null, why = "";
+    if (num.length < 3) return;
+    if (!a) why = "Ehhez a gombhoz nincs cím megadva.";
+    else if (e.glat === undefined || e.gaddr !== a) why = "A cím helye nem ismert (nem található vagy még keresi).";
+    else if (!last || Date.now() - lastFixAt > 30000) why = "Nincs friss GPS-helyzet.";
+    else if (!(last.coords.accuracy <= 150)) why = "Pontatlan a GPS-helyzet.";
+    else dist = hav(last.coords.latitude, last.coords.longitude, e.glat, e.glon);
+    if (dist !== null && dist <= 300) { dial(num); return; }
+    pendingNum = num;
+    $("askTxt").textContent = (dist !== null ? "Nem a cím közelében vagy (" + fmtDist(dist) + "). " : why + " ") + "Biztosan hívod: " + (e.l || num) + " (" + num + ")?";
+    $("callAsk").hidden = false;
+  }
+  function paintCalls() {
+    var bar = $("callBar"), any = false;
+    bar.textContent = "";
+    CALLS.forEach(function (e, i) {
+      if (cleanNum(e.n).length >= 3) {
+        any = true;
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = e.l || e.n;
+        b.addEventListener("click", function () { pressCall(i); });
+        bar.appendChild(b);
+      }
+      var st = $("c" + i + "_s");
+      st.textContent = !(e.a || "").trim() ? "Cím nélkül a gomb mindig megerősítést kér." : (e.gstat || "");
+    });
+    bar.hidden = !any;
+  }
+  function geoCall(i) {
+    var e = CALLS[i], a = (e.a || "").trim();
+    if (!a) { e.glat = undefined; e.gaddr = ""; e.gstat = ""; saveCalls(); paintCalls(); return; }
+    if (e.gaddr === a && e.glat !== undefined) { e.gstat = "Cím megtalálva: " + (e.gname || a); paintCalls(); return; }
+    e.gstat = "Cím keresése…"; paintCalls();
+    fetchJson("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=hu&q=" + encodeURIComponent(a), 12000).then(function (j) {
+      if ((e.a || "").trim() !== a) return;
+      if (j && j[0]) { e.glat = parseFloat(j[0].lat); e.glon = parseFloat(j[0].lon); e.gaddr = a; e.gname = String(j[0].display_name || a).slice(0, 80); e.gstat = "Cím megtalálva: " + e.gname; }
+      else { e.glat = undefined; e.gaddr = ""; e.gstat = "A cím nem található, a gomb mindig megerősítést kér."; }
+    }).catch(function () { e.gstat = "A cím keresése nem sikerült (hálózat), a gomb mindig megerősítést kér."; })
+      .then(function () { saveCalls(); paintCalls(); });
+  }
+  CALLS.forEach(function (e, i) {
+    var fl = $("c" + i + "_l"), fn = $("c" + i + "_n"), fa = $("c" + i + "_a");
+    fl.value = e.l || ""; fn.value = e.n || ""; fa.value = e.a || "";
+    fl.addEventListener("input", function () { e.l = fl.value; saveCalls(); paintCalls(); });
+    fn.addEventListener("input", function () { e.n = fn.value; saveCalls(); paintCalls(); });
+    fa.addEventListener("input", function () { e.a = fa.value; saveCalls(); });
+    fa.addEventListener("change", function () { e.a = fa.value; saveCalls(); geoCall(i); });
+    if ((e.a || "").trim() && !(e.glat !== undefined && e.gaddr === (e.a || "").trim())) setTimeout(function () { geoCall(i); }, 1500 * (i + 1));
+  });
+  $("askYes").addEventListener("click", function () { $("callAsk").hidden = true; if (pendingNum) dial(pendingNum); pendingNum = ""; });
+  $("askNo").addEventListener("click", function () { $("callAsk").hidden = true; pendingNum = ""; });
+  paintCalls();
   // Beállítások (mentve a böngészőben)
   function paintCfg() {
     var bs = document.querySelectorAll("#cfgTile .seg button");
