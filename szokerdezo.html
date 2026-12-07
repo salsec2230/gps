@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szókérdező</title>
+<style>
+  :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --dim: #8b949e; --line: #30363d; --accent: #5ec8e5; --ok: #3fb950; --bad: #f85149; --warn: #e3b341; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { margin: 0; font-size: 24px; flex: 1; }
+  h1 small { font-size: 12px; color: var(--dim); font-weight: 400; }
+  button, .btn { font: inherit; font-weight: 600; min-height: 52px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06222b; }
+  button.ok { background: var(--ok); border-color: var(--ok); color: #04210c; }
+  button.bad { background: var(--bad); border-color: var(--bad); color: #2a0503; }
+  button.small { min-height: 44px; font-size: 16px; padding: 0 16px; }
+  button:disabled { opacity: .45; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; min-height: 48px; background: var(--card); font-size: 16px; }
+  .seg button.on { background: var(--accent); color: #06222b; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; text-align: center; margin-bottom: 12px; }
+  .lang { color: var(--dim); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+  .q { font-size: clamp(40px, 9vw, 84px); font-weight: 700; line-height: 1.1; margin: 8px 0 14px; overflow-wrap: anywhere; }
+  .a { font-size: clamp(30px, 6vw, 56px); font-weight: 600; color: var(--accent); min-height: 1.2em; overflow-wrap: anywhere; }
+  .a.good { color: var(--ok); } .a.wrong { color: var(--bad); }
+  .heard { margin-top: 14px; font-size: 20px; color: var(--dim); min-height: 1.4em; }
+  .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .acts button { min-height: 76px; font-size: 24px; }
+  .stat { color: var(--dim); font-size: 16px; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--dim); vertical-align: -1px; margin-right: 6px; }
+  .dot.listen { background: var(--bad); animation: pulse .8s infinite; } .dot.speak { background: var(--accent); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  #setup { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 12px; }
+  #setup[hidden] { display: none; }
+  #setup h2 { font-size: 18px; margin: 14px 0 6px; } #setup h2:first-child { margin-top: 0; }
+  #setup p, #setup li { color: var(--dim); font-size: 15px; margin: 4px 0; }
+  input[type=text], textarea, select { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  textarea { min-height: 110px; font-family: ui-monospace, Consolas, monospace; font-size: 15px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .row > * { flex: 0 0 auto; } .row > input, .row > select { flex: 1 1 220px; }
+  label { color: var(--dim); font-size: 15px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Szókérdező <small>v1.0</small></h1>
+  <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
+</header>
+
+<div class="bar">
+  <div class="seg" id="dirSeg">
+    <button type="button" data-d="eh" class="on">Angol → magyar</button>
+    <button type="button" data-d="he">Magyar → angol</button>
+    <button type="button" data-d="mix">Vegyes</button>
+  </div>
+  <span class="stat" id="stat">Szavak betöltése…</span>
+</div>
+
+<div class="card">
+  <div class="lang" id="qLang">&nbsp;</div>
+  <div class="q" id="q">–</div>
+  <div class="a" id="a">&nbsp;</div>
+  <div class="heard" id="heard">&nbsp;</div>
+</div>
+
+<div class="acts">
+  <button class="primary" id="goBtn" type="button">▶ Hangos kikérdezés</button>
+  <button id="repBtn" type="button">🔊 Ismét</button>
+  <button id="showBtn" type="button">Felfedés</button>
+  <button class="ok" id="yesBtn" type="button">Tudom ✓</button>
+  <button class="bad" id="noBtn" type="button">Nem tudom ✗</button>
+  <button id="nextBtn" type="button">Következő ▶</button>
+</div>
+<div class="stat"><span class="dot" id="dot"></span><span id="state">Készen áll</span></div>
+
+<section id="setup" hidden>
+  <h2>Szavak forrása (közös az autóval és a PC-vel)</h2>
+  <p>Az autó és a PC ugyanazt a szólistát tölti be, ezért csak egy helyen kell szerkeszteni. Egy sor = egy szó: <b>angol;magyar</b>. Több elfogadott válasz esetén / jellel válaszd el: <b>car;autó/kocsi</b>.</p>
+  <ul>
+    <li><b>A) GitHub (alap):</b> a <b>words.csv</b> fájl az index.html mellett. PC-n a GitHubon nyisd meg a fájlt, ceruza ikon → szerkesztés → Commit. Az autó a következő megnyitáskor ezt tölti be.</li>
+    <li><b>B) Google Táblázat:</b> két oszlop (angol, magyar). Fájl → Megosztás → Közzététel a weben → CSV formátum → másold be az URL-t lent.</li>
+  </ul>
+  <div class="row"><input type="text" id="srcUrl" placeholder="words.csv  (vagy a Google Táblázat CSV címe)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="small" id="srcSave" type="button">Mentés és betöltés</button></div>
+  <div class="stat" id="srcStat"></div>
+
+  <h2>Beillesztés (csak ezen az eszközön él)</h2>
+  <p>Gyors próba: írd be soronként, hogy angol;magyar. Az autóval közös listához tedd ezt a words.csv-be.</p>
+  <textarea id="paste" placeholder="apple;alma&#10;to run;fut/szalad"></textarea>
+  <div class="row"><button class="small" id="pasteUse" type="button">Használat ezen az eszközön</button><button class="small" id="csvDl" type="button">words.csv letöltése</button></div>
+
+  <h2>Hang</h2>
+  <div class="row"><label>Válaszidő (mp)</label><select id="listenSec"><option>5</option><option selected>8</option><option>12</option></select>
+  <label>Beszéd sebessége</label><select id="rate"><option value="0.8">lassú</option><option value="0.95" selected>normál</option><option value="1.1">gyors</option></select></div>
+  <p id="voiceInfo"></p>
+  <div class="row"><button class="small bad" id="resetProg" type="button">Tanulási állás törlése</button></div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  var WORDS = [], PROG = {}, cur = null, curDir = "eh", dirMode = lsGet("sk_dir", "eh"), runId = 0, running = false, lastKeys = [], sess = { ok: 0, no: 0 }, wake = null;
+  try { PROG = JSON.parse(lsGet("sk_prog", "{}")) || {}; } catch (e) { PROG = {}; }
+  function saveProg() { lsSet("sk_prog", JSON.stringify(PROG)); }
+
+  // ---------- szólista ----------
+  function splitRow(line, d) {
+    var out = [], c = "", q = false, i, ch;
+    for (i = 0; i < line.length; i++) {
+      ch = line[i];
+      if (q) { if (ch === '"') { if (line[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === d) { out.push(c); c = ""; }
+      else c += ch;
+    }
+    out.push(c);
+    return out;
+  }
+  function parseWords(txt) {
+    var lines = String(txt || "").replace(/^﻿/, "").split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!lines.length) return [];
+    var f = lines[0], d = f.indexOf("\t") >= 0 ? "\t" : (f.split(";").length >= f.split(",").length ? ";" : ",");
+    var res = [];
+    lines.forEach(function (l, i) {
+      var c = splitRow(l, d), en = (c[0] || "").trim(), hu = (c[1] || "").trim();
+      if (!en || !hu) return;
+      if (i === 0 && /^(angol|english|en)$/i.test(en)) return;
+      res.push({ en: en, hu: hu, key: en.toLowerCase() + "|" + hu.toLowerCase() });
+    });
+    return res;
+  }
+  function setWords(list, from) {
+    WORDS = list;
+    stats();
+    $("srcStat").textContent = from + ": " + list.length + " szó betöltve.";
+  }
+  function loadWords() {
+    var src = lsGet("sk_src", "words.csv") || "words.csv";
+    if (src === "local:paste") { var lc = parseWords(lsGet("sk_cache", "")); $("srcUrl").value = ""; if (lc.length) { setWords(lc, "Beillesztett lista"); return Promise.resolve(); } src = "words.csv"; }
+    $("srcUrl").value = src === "words.csv" ? "" : src;
+    $("srcStat").textContent = "Betöltés…";
+    var url = src + (src.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
+    return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) {
+      var l = parseWords(t);
+      if (!l.length) throw new Error("üres lista");
+      lsSet("sk_cache", t);
+      setWords(l, "Forrás");
+    }).catch(function (e) {
+      var c = parseWords(lsGet("sk_cache", ""));
+      if (c.length) setWords(c, "Nincs kapcsolat (" + e.message + "), a legutóbb mentett lista");
+      else { setWords([], "Hiba: " + e.message); }
+    });
+  }
+  function stats() {
+    var learned = 0;
+    WORDS.forEach(function (w) { if (PROG[w.key] && PROG[w.key].b >= 3) learned++; });
+    $("stat").textContent = WORDS.length + " szó · megtanulva: " + learned + " · most: ✓" + sess.ok + " ✗" + sess.no;
+  }
+
+  // ---------- kiválasztás ----------
+  var W = [10, 5, 2.5, 1.2, 0.5];
+  function pick() {
+    var pool = WORDS.filter(function (w) { return lastKeys.indexOf(w.key) < 0; });
+    if (!pool.length) pool = WORDS;
+    if (!pool.length) return null;
+    var tot = 0, ws = pool.map(function (w) { var p = PROG[w.key], x = W[p ? p.b : 0]; tot += x; return x; }), r = Math.random() * tot, i;
+    for (i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+  function mark(w, good) {
+    var p = PROG[w.key] || (PROG[w.key] = { b: 0, ok: 0, no: 0 });
+    if (good) { p.b = Math.min(4, p.b + 1); p.ok++; sess.ok++; } else { p.b = 0; p.no++; sess.no++; }
+    p.t = Date.now(); saveProg(); stats();
+  }
+
+  // ---------- hang ----------
+  var synth = window.speechSynthesis, SR = window.SpeechRecognition || window.webkitSpeechRecognition, srOK = !!SR, audio = null;
+  function beep(freqs) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audio.currentTime;
+      freqs.forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = f; g.gain.value = 0.12; o.connect(g); g.connect(audio.destination);
+        o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.15);
+      });
+    } catch (e) {}
+    return wait(freqs.length * 180 + 100);
+  }
+  function wait(ms) { var id = runId; return new Promise(function (res) { setTimeout(res, ms); }); }
+  function setState(txt, kind) { $("state").textContent = txt; $("dot").className = "dot" + (kind ? " " + kind : ""); }
+  function pickVoice(lang) {
+    var vs = synth ? synth.getVoices() : [], i, pre = lang.slice(0, 2);
+    for (i = 0; i < vs.length; i++) if (vs[i].lang && vs[i].lang.replace("_", "-").toLowerCase() === lang.toLowerCase()) return vs[i];
+    for (i = 0; i < vs.length; i++) if (vs[i].lang && vs[i].lang.toLowerCase().indexOf(pre) === 0) return vs[i];
+    return null;
+  }
+  function speak(text, lang) {
+    return new Promise(function (res) {
+      if (!synth) { res(); return; }
+      var done = false, u = new SpeechSynthesisUtterance(text);
+      function fin() { if (!done) { done = true; clearTimeout(tm); res(); } }
+      u.lang = lang; u.rate = parseFloat($("rate").value) || 1;
+      var v = pickVoice(lang); if (v) u.voice = v;
+      u.onend = fin; u.onerror = fin;
+      var tm = setTimeout(fin, 8000 + text.length * 150);
+      try { synth.cancel(); synth.speak(u); } catch (e) { fin(); }
+    });
+  }
+  var curRec = null;
+  function listen(lang, sec) {
+    return new Promise(function (res) {
+      var done = false, alts = [], err = "", r;
+      function fin() { if (done) return; done = true; clearTimeout(tm); curRec = null; res({ alts: alts, err: err }); }
+      try { r = new SR(); } catch (e) { err = "unsupported"; res({ alts: [], err: err }); return; }
+      curRec = r;
+      r.lang = lang; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+      r.onresult = function (ev) {
+        var k, res0 = ev.results[ev.results.length - 1];
+        for (k = 0; k < res0.length; k++) alts.push(res0[k].transcript);
+        try { r.stop(); } catch (e) {}
+      };
+      r.onerror = function (ev) { err = ev.error || "error"; };
+      r.onend = fin;
+      var tm = setTimeout(function () { try { r.abort(); } catch (e) {} fin(); }, sec * 1000 + 1500);
+      try { r.start(); } catch (e) { err = "start"; fin(); }
+    });
+  }
+
+  // ---------- értékelés ----------
+  function norm(s) {
+    s = String(s || "").toLowerCase();
+    try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {}
+    s = s.replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    return s.replace(/^(to|the|a|an|az|egy) /, "");
+  }
+  function lev(a, b) {
+    var m = [], i, j;
+    for (i = 0; i <= a.length; i++) { m[i] = [i]; }
+    for (j = 0; j <= b.length; j++) m[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return m[a.length][b.length];
+  }
+  function matches(alts, answer) {
+    var accepted = answer.split("/").map(norm).filter(Boolean), i, j, h, a, tol;
+    for (i = 0; i < alts.length; i++) {
+      h = norm(alts[i]);
+      for (j = 0; j < accepted.length; j++) {
+        a = accepted[j];
+        if (h === a) return true;
+        tol = a.length >= 9 ? 2 : (a.length >= 5 ? 1 : 0);
+        if (tol && lev(h, a) <= tol) return true;
+        if ((" " + h + " ").indexOf(" " + a + " ") >= 0) return true;
+      }
+    }
+    return false;
+  }
+  function command(alts) {
+    var t = alts.map(norm).join(" | ");
+    if (/\b(stop|allj|kesz|vege)\b/.test(t)) return "stop";
+    if (/\b(nem tudom|passz|pass|skip|kovetkezo|next)\b/.test(t)) return "skip";
+    if (/\b(ismet|meg egyszer|repeat|again)\b/.test(t)) return "repeat";
+    return "";
+  }
+
+  // ---------- kártya ----------
+  function qa() { return curDir === "eh" ? { q: cur.en, a: cur.hu, ql: "en-US", al: "hu-HU", qn: "ANGOL", an: "magyar" } : { q: cur.hu, a: cur.en, ql: "hu-HU", al: "en-US", qn: "MAGYAR", an: "angol" }; }
+  function newCard() {
+    cur = pick();
+    if (!cur) { $("q").textContent = "Nincs szó"; $("qLang").innerHTML = "&nbsp;"; return false; }
+    lastKeys.push(cur.key); if (lastKeys.length > Math.min(5, Math.max(0, WORDS.length - 1))) lastKeys.shift();
+    curDir = dirMode === "mix" ? (Math.random() < 0.5 ? "eh" : "he") : dirMode;
+    var c = qa();
+    $("qLang").textContent = c.qn;
+    $("q").textContent = c.q;
+    $("a").textContent = " "; $("a").className = "a";
+    $("heard").innerHTML = "&nbsp;";
+    return true;
+  }
+  function reveal(cls) { var c = qa(); $("a").textContent = c.a; $("a").className = "a" + (cls ? " " + cls : ""); }
+
+  // ---------- automata ----------
+  function stopAll(msg) {
+    runId++; running = false;
+    try { if (synth) synth.cancel(); } catch (e) {}
+    try { if (curRec) curRec.abort(); } catch (e) {}
+    $("goBtn").textContent = "▶ Hangos kikérdezés"; $("goBtn").className = "primary";
+    setState(msg || "Megállítva", "");
+    if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+  }
+  function alive(id) { return running && id === runId; }
+  function loop(id) {
+    if (!alive(id)) return;
+    if (!newCard()) { stopAll("Nincs betöltött szó"); return; }
+    var c = qa(), sec = parseInt($("listenSec").value, 10) || 8;
+    setState("Felolvasás…", "speak");
+    speak(c.q, c.ql).then(function () {
+      if (!alive(id)) return;
+      if (srOK) return listenRound(id, c, sec, 0);
+      // nincs hangfelismerés: gondolkodási idő, majd a válasz
+      setState("Gondolkodj… (" + sec + " mp)", "");
+      return wait(sec * 1000).then(function () {
+        if (!alive(id)) return;
+        reveal(""); setState("Válasz…", "speak");
+        return speak(c.a, c.al).then(function () { return wait(2200); });
+      });
+    }).then(function () { if (alive(id)) loop(id); });
+  }
+  function listenRound(id, c, sec, tries) {
+    setState("Hallgatlak – mondd a választ", "listen");
+    return listen(c.al, sec).then(function (r) {
+      if (!alive(id)) return;
+      if (r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "unsupported") {
+        srOK = false; $("heard").textContent = "A hangfelismerés nem elérhető (" + r.err + "), kikérdezés csak felolvasással.";
+        return wait(sec * 1000).then(function () { if (!alive(id)) return; reveal(""); return speak(c.a, c.al).then(function () { return wait(2000); }); });
+      }
+      if (r.alts.length) $("heard").textContent = "Hallottam: " + r.alts[0];
+      var cmd = r.alts.length ? command(r.alts) : "";
+      if (cmd === "stop") { stopAll("Leállítva hangparanccsal"); return; }
+      if (cmd === "repeat" && tries < 2) return speak(c.q, c.ql).then(function () { return listenRound(id, c, sec, tries + 1); });
+      if (r.alts.length && cmd !== "skip" && matches(r.alts, c.a)) {
+        mark(cur, true); reveal("good"); setState("Jó!", "");
+        return beep([660, 880]).then(function () { return wait(600); });
+      }
+      if (!r.alts.length && cmd !== "skip" && tries < 1) return listenRound(id, c, sec, tries + 1);   // nem hallott semmit: még egy kör
+      mark(cur, false); reveal("wrong"); setState("Helyes válasz", "speak");
+      return beep([300, 220]).then(function () { return speak(c.a, c.al); }).then(function () { return wait(900); });
+    });
+  }
+  function start() {
+    if (!WORDS.length) { setState("Nincs betöltött szó – nézd meg a Szavak és beállítások részt", ""); return; }
+    stopAll(); running = true; var id = ++runId;
+    $("goBtn").textContent = "■ Leállítás"; $("goBtn").className = "bad";
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) {}
+    if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { wake = l; }).catch(function () {});
+    loop(id);
+  }
+
+  // ---------- kézi gombok ----------
+  $("goBtn").addEventListener("click", function () { if (running) stopAll(); else start(); });
+  $("nextBtn").addEventListener("click", function () { if (running) { stopAll(); } newCard(); });
+  $("repBtn").addEventListener("click", function () { if (!cur) return; var c = qa(); speak(c.q, c.ql); });
+  $("showBtn").addEventListener("click", function () { if (!cur) return; var c = qa(); reveal(""); speak(c.a, c.al); });
+  $("yesBtn").addEventListener("click", function () { if (cur) { mark(cur, true); reveal("good"); } });
+  $("noBtn").addEventListener("click", function () { if (cur) { mark(cur, false); reveal("wrong"); } });
+  $("dirSeg").addEventListener("click", function (e) {
+    var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (!d) return;
+    dirMode = d; lsSet("sk_dir", d); paintDir();
+  });
+  function paintDir() { var b = $("dirSeg").querySelectorAll("button"), i; for (i = 0; i < b.length; i++) b[i].classList.toggle("on", b[i].getAttribute("data-d") === dirMode); }
+
+  // ---------- beállítások ----------
+  $("setBtn").addEventListener("click", function () { var s = $("setup"); s.hidden = !s.hidden; $("setBtn").textContent = s.hidden ? "⚙ Szavak és beállítások" : "⚙ Bezárás"; });
+  $("srcSave").addEventListener("click", function () { lsSet("sk_src", $("srcUrl").value.trim() || "words.csv"); loadWords(); });
+  $("pasteUse").addEventListener("click", function () {
+    var l = parseWords($("paste").value);
+    if (!l.length) { $("srcStat").textContent = "Nem találtam érvényes sort (angol;magyar)."; return; }
+    lsSet("sk_cache", $("paste").value); lsSet("sk_src", "local:paste"); setWords(l, "Beillesztett lista");
+  });
+  $("csvDl").addEventListener("click", function () {
+    var t = "angol;magyar\n" + WORDS.map(function (w) { return w.en + ";" + w.hu; }).join("\n") + "\n";
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv;charset=utf-8" })); a.download = "words.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+  $("resetProg").addEventListener("click", function () { if ($("resetProg").getAttribute("data-s") !== "1") { $("resetProg").setAttribute("data-s", "1"); $("resetProg").textContent = "Biztosan? Még egy koppintás"; return; } PROG = {}; saveProg(); sess = { ok: 0, no: 0 }; stats(); $("resetProg").removeAttribute("data-s"); $("resetProg").textContent = "Tanulási állás törlése"; });
+  ["listenSec", "rate"].forEach(function (id) { $(id).value = lsGet("sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet("sk_" + id, $(id).value); }); });
+  function voiceInfo() {
+    var h = pickVoice("hu-HU"), e = pickVoice("en-US"), t = [];
+    t.push(synth ? ("Felolvasás: magyar hang " + (h ? "van" : "NINCS") + ", angol hang " + (e ? "van" : "NINCS") + ".") : "Felolvasás: nem támogatott ebben a böngészőben.");
+    t.push(srOK ? "Hangfelismerés: támogatott (az első használatkor mikrofon-engedélyt kérhet)." : "Hangfelismerés: nem támogatott, a kikérdezés csak felolvasással megy (gondolkodási idő, majd a válasz).");
+    $("voiceInfo").textContent = t.join(" ");
+  }
+  if (synth) { synth.onvoiceschanged = voiceInfo; }
+  voiceInfo(); paintDir();
+  loadWords().then(function () { newCard(); });
+})();
+</script>
+</body>
+</html>
