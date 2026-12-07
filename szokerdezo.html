@@ -44,11 +44,13 @@
   .row > * { flex: 0 0 auto; } .row > input, .row > select { flex: 1 1 220px; }
   label { color: var(--dim); font-size: 15px; }
   a { color: var(--accent); }
+  .bar label { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-size: 17px; }
+  .bar select { width: auto; min-height: 48px; font-size: 18px; font-weight: 600; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.4</small></h1>
+  <h1>Szókérdező <small>v1.5</small></h1>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
 
@@ -58,6 +60,7 @@
     <button type="button" data-d="he">Magyar → angol</button>
     <button type="button" data-d="mix">Vegyes</button>
   </div>
+  <label>Válaszidő <select id="listenSec"><option value="3">3 mp</option><option value="5">5 mp</option><option value="8" selected>8 mp</option><option value="10">10 mp</option><option value="12">12 mp</option><option value="15">15 mp</option><option value="20">20 mp</option><option value="30">30 mp</option></select></label>
   <span class="stat" id="stat">Szavak betöltése…</span>
 </div>
 
@@ -73,7 +76,7 @@
   <button id="repBtn" type="button">🔊 Ismét</button>
   <button id="showBtn" type="button">Felfedés</button>
   <button class="ok" id="yesBtn" type="button">Tudom ✓</button>
-  <button class="bad" id="noBtn" type="button">Nem tudom ✗</button>
+  <button class="bad" id="noBtn" type="button">Nem tudom ×</button>
   <button id="nextBtn" type="button">Következő ▶</button>
 </div>
 <div class="stat"><span class="dot" id="dot"></span><span id="state">Készen áll</span></div>
@@ -95,12 +98,17 @@
   <div class="row"><button class="small" id="pasteUse" type="button">Használat ezen az eszközön</button><button class="small" id="csvDl" type="button">words.csv letöltése</button></div>
 
   <h2>Hang</h2>
-  <div class="row"><label>Válaszidő (mp)</label><select id="listenSec"><option>5</option><option selected>8</option><option>12</option></select>
-  <label>Beszéd sebessége</label><select id="rate"><option value="0.8">lassú</option><option value="0.95" selected>normál</option><option value="1.1">gyors</option></select></div>
+  <div class="row"><label>Beszéd sebessége</label><select id="rate"><option value="0.8">lassú</option><option value="0.95" selected>normál</option><option value="1.1">gyors</option></select></div>
   <div class="row"><label>Felolvasás motorja</label><select id="ttsSel"><option value="auto" selected>automatikus</option><option value="browser">böngésző hangja</option><option value="net">internetes hang (Google)</option></select><button class="small" id="ttsTest" type="button">🔊 Hangpróba</button></div>
   <div class="stat" id="ttsRes"></div>
   <div class="row"><label>Hangjelzés (csipp) jó/rossz válasznál</label><select id="beepSel"><option value="0" selected>kikapcsolva</option><option value="1">bekapcsolva</option></select></div>
   <p id="voiceInfo"></p>
+
+  <h2>Hangfelismerés (a válasz meghallgatása)</h2>
+  <p>A Tesla böngészője magától nem tud beszédet felismerni, ezért ott a Groq ingyenes szolgáltatása kell hozzá. Kulcs: <b>console.groq.com</b> → bejelentkezés → <b>API Keys</b> → <b>Create API Key</b>. A kulcs csak ezen az eszközön tárolódik, a GitHubra nem kerül fel.</p>
+  <div class="row"><label>Felismerés</label><select id="recSel"><option value="auto" selected>automatikus (ha van kulcs: Groq)</option><option value="groq">Groq (Whisper)</option><option value="browser">böngésző beépített</option><option value="off">kikapcsolva (csak felolvasás)</option></select></div>
+  <div class="row"><input type="text" id="groqKey" placeholder="Groq API kulcs (gsk_…)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="small" id="groqSave" type="button">Kulcs mentése</button><button class="small" id="micTest" type="button">🎤 Mikrofonpróba</button></div>
+  <div class="stat" id="micRes"></div>
   <div class="row"><button class="small bad" id="resetProg" type="button">Tanulási állás törlése</button></div>
 </section>
 
@@ -308,6 +316,107 @@
     });
   }
 
+  // ---------- Groq (Whisper) felismerés: felvétel a mikrofonról, majd elküldés ----------
+  var micStream = null, recOff = false;
+  function groqKey() { return (lsGet("sk_groqkey", "") || "").trim(); }
+  function recMode() {
+    var m = $("recSel").value;
+    if (m === "groq") return "groq";
+    if (m === "browser") return srOK ? "browser" : "off";
+    if (m === "off") return "off";
+    return groqKey() ? "groq" : (srOK ? "browser" : "off");
+  }
+  function ensureCtx() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) {}
+    return audio;
+  }
+  function getMic() {
+    if (micStream && micStream.active) return Promise.resolve(micStream);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("a böngésző nem ad mikrofont"));
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) { micStream = s; return s; });
+  }
+  function releaseMic() { if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; } }
+  function recMime() {
+    if (!window.MediaRecorder) return null;
+    var c = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"], i;
+    for (i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
+    return "";
+  }
+  // Felvesz, amíg beszél + 1,2 mp csend, vagy amíg le nem telik a válaszidő. onTick(hátralévő mp, beszél-e)
+  function recordAnswer(sec, onTick) {
+    return getMic().then(function (stream) {
+      return new Promise(function (res) {
+        var mime = recMime();
+        if (mime === null) { res({ err: "nincs MediaRecorder" }); return; }
+        var rec, chunks = [], done = false, finished = false, aborted = false, spoke = false, lastVoice = 0, noise = 0, nN = 0, t0 = Date.now(), src = null, an = null, buf = null;
+        try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); } catch (e) { res({ err: "MediaRecorder: " + e.message }); return; }
+        var ctx = ensureCtx();
+        try { if (!ctx || ctx.state !== "running") throw 0; src = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (e) { an = null; }
+        function level() {
+          if (!an) return 1; // nincs mérés: mindent beszédnek veszünk
+          an.getByteTimeDomainData(buf);
+          var s = 0, i, v; for (i = 0; i < buf.length; i++) { v = (buf[i] - 128) / 128; s += v * v; }
+          return Math.sqrt(s / buf.length);
+        }
+        function fin() {
+          if (finished) return; finished = true;
+          res({ blob: new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }), spoke: spoke, aborted: aborted, ms: Date.now() - t0 });
+        }
+        function stop() {
+          if (done) return; done = true; clearInterval(iv);
+          try { if (src) src.disconnect(); } catch (e) {}
+          try { rec.stop(); } catch (e) { fin(); }
+          setTimeout(fin, 1500);
+        }
+        var iv = setInterval(function () {
+          var now = Date.now() - t0, r = level();
+          if (now < 250) { noise += r; nN++; return; }
+          var thr = Math.min(0.06, Math.max(0.012, (nN ? noise / nN : 0.005) * 3));
+          if (r > thr) { spoke = true; lastVoice = now; }
+          if (onTick) onTick(Math.max(0, Math.ceil((sec * 1000 - now) / 1000)), spoke);
+          if (spoke && now - lastVoice > 1200) stop();
+          else if (!spoke && now >= sec * 1000) stop();
+          else if (now >= sec * 1000 + 4000) stop(); // ha épp a végén kezdett bele, még befejezheti
+        }, 60);
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = fin;
+        curRec = { abort: function () { aborted = true; stop(); } };
+        try { rec.start(); } catch (e) { clearInterval(iv); res({ err: "felvétel indítása: " + e.message }); }
+      });
+    }, function (e) { return { err: "mikrofon: " + (e.name || e.message) }; });
+  }
+  function groqSTT(blob, lang) {
+    var key = groqKey();
+    if (!key) return Promise.resolve({ alts: [], err: "nincs Groq kulcs" });
+    var ext = /mp4/.test(blob.type) ? "mp4" : (/ogg/.test(blob.type) ? "ogg" : "webm"), fd = new FormData();
+    fd.append("file", blob, "valasz." + ext);
+    fd.append("model", "whisper-large-v3");
+    fd.append("language", lang.slice(0, 2));
+    fd.append("response_format", "json");
+    fd.append("temperature", "0");
+    return fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) { var m = ""; try { m = JSON.parse(t).error.message; } catch (e) { m = t.slice(0, 120); } return { alts: [], err: "groq " + r.status + ": " + m }; }
+        var j = {}; try { j = JSON.parse(t); } catch (e) {}
+        var x = String(j.text || "").trim();
+        return { alts: x ? [x] : [], err: "" };
+      });
+    }).catch(function (e) { return { alts: [], err: "groq nem érhető el: " + e.message }; });
+  }
+  function listenGroq(lang, sec, onTick) {
+    return recordAnswer(sec, onTick).then(function (r) {
+      curRec = null;
+      if (r.err) return { alts: [], err: r.err };
+      if (r.aborted) return { alts: [], err: "aborted" };
+      if (!r.spoke || !r.blob.size) return { alts: [], err: "" }; // csendet nem küldünk el
+      setState("Feldolgozás…", "speak");
+      return groqSTT(r.blob, lang);
+    });
+  }
+  function fatalRecErr(e) {
+    return /^(not-allowed|service-not-allowed|unsupported|network|audio-capture|nincs Groq kulcs|mikrofon|nincs MediaRecorder|MediaRecorder|felvétel indítása|groq 40[013])/.test(e || "");
+  }
+
   // ---------- értékelés ----------
   function norm(s) {
     s = String(s || "").toLowerCase();
@@ -368,6 +477,7 @@
     try { if (synth) synth.cancel(); } catch (e) {}
     try { if (curAudio) curAudio.pause(); } catch (e) {}
     try { if (curRec) curRec.abort(); } catch (e) {}
+    releaseMic();
     $("goBtn").textContent = "▶ Hangos kikérdezés"; $("goBtn").className = "primary";
     setState(msg || "Megállítva", "");
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
@@ -382,7 +492,8 @@
       if (ms < 350) { diag("A felolvasás nem szólalt meg (" + lastEngine + ", " + ms + " ms). Próbáld a Beállítások → Hangpróba gombot."); return wait(1200); }
     }).then(function () {
       if (!alive(id)) return;
-      if (srOK) return listenRound(id, c, sec, 0);
+      var mode = recOff ? "off" : recMode();
+      if (mode !== "off") return listenRound(id, c, sec, 0, mode);
       // nincs hangfelismerés: gondolkodási idő, majd a válasz
       setState("Gondolkodj… (" + sec + " mp)", "");
       return wait(sec * 1000).then(function () {
@@ -392,15 +503,22 @@
       });
     }).then(function () { if (alive(id)) loop(id); });
   }
-  function listenRound(id, c, sec, tries) {
-    setState("Hallgatlak – mondd a választ", "listen");
-    var t0 = Date.now();
-    return listen(c.al, sec).then(function (r) {
+  function listenRound(id, c, sec, tries, mode) {
+    var t0;
+    function tick(left, sp) { if (alive(id)) setState(sp ? "Hallgatlak… 🎤" : "Mondd a választ! (" + left + " mp)", "listen"); }
+    return beep([990]).then(function () {
+      if (!alive(id)) return { alts: [], err: "aborted" };
+      setState("Mondd a választ! (" + sec + " mp)", "listen");
+      t0 = Date.now();
+      return mode === "groq" ? listenGroq(c.al, sec, tick) : listen(c.al, sec);
+    }).then(function (r) {
       if (!alive(id)) return;
       var el = Date.now() - t0;
-      if (r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "unsupported") {
-        srOK = false; diag("A hangfelismerés nem elérhető (" + r.err + "), innentől csak felolvasás van.");
-        return wait(sec * 1000).then(function () { if (!alive(id)) return; reveal(""); return speak(c.a, c.al).then(function () { return wait(2000); }); });
+      if (fatalRecErr(r.err)) {
+        recOff = true;
+        var hint = r.err === "network" ? " A Tesla böngészőjében ez nem megy: adj meg Groq kulcsot a beállításokban." : (/^groq 401/.test(r.err) ? " Hibás a Groq kulcs." : "");
+        diag("A hangfelismerés nem elérhető (" + r.err + ")." + hint + " Most csak felolvasás van: gondolkodási idő, majd a válasz.");
+        return wait(Math.max(0, sec * 1000 - el)).then(function () { if (!alive(id)) return; reveal(""); return speak(c.a, c.al).then(function () { return wait(2000); }); });
       }
       var qn = norm(c.q), alts = r.alts.filter(function (x) { var n = norm(x); return n && n !== qn; });
       diag("Mikrofon: " + (r.err ? "hiba: " + r.err + (r.err === "network" ? " (a hangfelismerő szolgáltatás nem érhető el, újrapróbálom)" : "") + " · " : "") + el + " ms · " + (alts.length ? alts.length + " találat" : "nincs szöveg"));
@@ -408,7 +526,7 @@
       $("heard").textContent = alts.length ? "Hallottam: " + alts[0] : "";
       var cmd = alts.length ? command(alts) : "";
       if (cmd === "stop") { stopAll("Leállítva hangparanccsal"); return; }
-      if (cmd === "repeat" && tries < 2) return speak(c.q, c.ql).then(function () { return listenRound(id, c, sec, tries + 1); });
+      if (cmd === "repeat" && tries < 2) return speak(c.q, c.ql).then(function () { return listenRound(id, c, sec, tries + 1, mode); });
       if (alts.length && cmd !== "skip" && matches(alts, c.a)) {
         mark(cur, true); reveal("good"); setState("Jó! Elfogadva", "");
         return beep([660, 880]).then(function () { return wait(1200); });
@@ -425,10 +543,11 @@
   }
   function start() {
     if (!WORDS.length) { setState("Nincs betöltött szó – nézd meg a Szavak és beállítások részt", ""); return; }
-    stopAll(); running = true; failN = 0; diag(""); var id = ++runId;
+    stopAll(); running = true; failN = 0; recOff = false; diag(""); var id = ++runId;
     $("goBtn").textContent = "■ Leállítás"; $("goBtn").className = "bad";
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) {}
     unlockAudio();
+    if (recMode() === "groq") getMic().catch(function () {});
     if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { wake = l; }).catch(function () {});
     loop(id);
   }
@@ -467,11 +586,33 @@
     });
   });
   $("resetProg").addEventListener("click", function () { if ($("resetProg").getAttribute("data-s") !== "1") { $("resetProg").setAttribute("data-s", "1"); $("resetProg").textContent = "Biztosan? Még egy koppintás"; return; } PROG = {}; saveProg(); sess = { ok: 0, no: 0 }; stats(); $("resetProg").removeAttribute("data-s"); $("resetProg").textContent = "Tanulási állás törlése"; });
-  ["listenSec", "rate", "beepSel", "ttsSel"].forEach(function (id) { $(id).value = lsGet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); if (id === "ttsSel") { netBad = false; brBad = false; } }); });
+  $("groqKey").value = groqKey();
+  function saveKey() { lsSet("sk_groqkey", $("groqKey").value.replace(/\s+/g, "")); $("groqKey").value = groqKey(); recOff = false; voiceInfo(); }
+  $("groqKey").addEventListener("change", saveKey);
+  $("groqSave").addEventListener("click", function () { saveKey(); $("micRes").textContent = groqKey() ? "Kulcs elmentve. Nyomd meg a Mikrofonpróbát." : "A kulcs törölve."; });
+  $("micTest").addEventListener("click", function () {
+    if (running) stopAll();
+    saveKey();
+    if (!groqKey()) { $("micRes").textContent = "Előbb írd be a Groq kulcsot."; return; }
+    ensureCtx();
+    $("micRes").textContent = "Mondj valamit magyarul… (6 mp)";
+    recordAnswer(6, function (left, sp) { $("micRes").textContent = sp ? "Hallak… 🎤" : "Mondj valamit magyarul… (" + left + " mp)"; }).then(function (r) {
+      curRec = null;
+      if (r.err) return { alts: [], err: r.err };
+      if (!r.spoke) return { alts: [], err: "nem hallottam hangot (szólj hangosabban, közelebb a mikrofonhoz)" };
+      $("micRes").textContent = "Feldolgozás…";
+      return groqSTT(r.blob, "hu-HU");
+    }).then(function (x) {
+      releaseMic();
+      $("micRes").textContent = x.err ? "Hiba: " + x.err : "Működik! Ezt értettem: „" + (x.alts[0] || "") + "”";
+    });
+  });
+  ["listenSec", "rate", "beepSel", "ttsSel", "recSel"].forEach(function (id) { $(id).value = lsGet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); if (id === "ttsSel") { netBad = false; brBad = false; } if (id === "recSel") { recOff = false; voiceInfo(); } }); if (!$(id).value) $(id).selectedIndex = id === "listenSec" ? 2 : 0; });
   function voiceInfo() {
     var h = pickVoice("hu-HU"), e = pickVoice("en-US"), t = [];
     t.push(synth ? ("Felolvasás: magyar hang " + (h ? "van" : "NINCS") + ", angol hang " + (e ? "van" : "NINCS") + ".") : "Felolvasás: nem támogatott ebben a böngészőben.");
-    t.push(srOK ? "Hangfelismerés: támogatott (az első használatkor mikrofon-engedélyt kérhet)." : "Hangfelismerés: nem támogatott, a kikérdezés csak felolvasással megy (gondolkodási idő, majd a válasz).");
+    var rm = recMode();
+    t.push(rm === "groq" ? "Hangfelismerés: Groq" + (groqKey() ? "" : " – HIÁNYZIK A KULCS") + "." : rm === "browser" ? "Hangfelismerés: böngésző beépített (Teslán nem megy, ott Groq kell)." : "Hangfelismerés: kikapcsolva – gondolkodási idő, majd a válasz.");
     $("voiceInfo").textContent = t.join(" ");
   }
   if (synth) { synth.onvoiceschanged = voiceInfo; }
