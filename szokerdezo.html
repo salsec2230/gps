@@ -46,11 +46,15 @@
   a { color: var(--accent); }
   .bar label { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-size: 17px; }
   .bar select { width: auto; min-height: 48px; font-size: 18px; font-weight: 600; }
+  .typeRow { display: flex; gap: 10px; margin-top: 16px; }
+  .typeRow[hidden] { display: none; }
+  .typeRow input { flex: 1; font-size: 30px; padding: 12px 14px; text-align: center; }
+  .typeRow button { min-width: 110px; font-size: 24px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.5</small></h1>
+  <h1>Szókérdező <small>v1.6</small></h1>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
 
@@ -60,6 +64,10 @@
     <button type="button" data-d="he">Magyar → angol</button>
     <button type="button" data-d="mix">Vegyes</button>
   </div>
+  <div class="seg" id="ansSeg">
+    <button type="button" data-m="voice" class="on">🎤 Szóban</button>
+    <button type="button" data-m="type">⌨ Gépelve</button>
+  </div>
   <label>Válaszidő <select id="listenSec"><option value="3">3 mp</option><option value="5">5 mp</option><option value="8" selected>8 mp</option><option value="10">10 mp</option><option value="12">12 mp</option><option value="15">15 mp</option><option value="20">20 mp</option><option value="30">30 mp</option></select></label>
   <span class="stat" id="stat">Szavak betöltése…</span>
 </div>
@@ -68,6 +76,7 @@
   <div class="lang" id="qLang">&nbsp;</div>
   <div class="q" id="q">–</div>
   <div class="a" id="a">&nbsp;</div>
+  <div class="typeRow" id="typeRow" hidden><input type="text" id="typeIn" placeholder="Írd ide a választ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="primary" id="typeOk" type="button">OK</button></div>
   <div class="heard" id="heard">&nbsp;</div>
 </div>
 
@@ -108,6 +117,7 @@
   <p>A Tesla böngészője magától nem tud beszédet felismerni, ezért ott a Groq ingyenes szolgáltatása kell hozzá. Kulcs: <b>console.groq.com</b> → bejelentkezés → <b>API Keys</b> → <b>Create API Key</b>. A kulcs csak ezen az eszközön tárolódik, a GitHubra nem kerül fel.</p>
   <div class="row"><label>Felismerés</label><select id="recSel"><option value="auto" selected>automatikus (ha van kulcs: Groq)</option><option value="groq">Groq (Whisper)</option><option value="browser">böngésző beépített</option><option value="off">kikapcsolva (csak felolvasás)</option></select></div>
   <div class="row"><input type="text" id="groqKey" placeholder="Groq API kulcs (gsk_…)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="small" id="groqSave" type="button">Kulcs mentése</button><button class="small" id="micTest" type="button">🎤 Mikrofonpróba</button></div>
+  <div class="row"><label>Mikrofon erősítése</label><select id="micGain"><option value="1">normál (1×)</option><option value="2">erősebb (2×)</option><option value="3" selected>erős (3×)</option><option value="5">nagyon erős (5×)</option></select></div>
   <div class="stat" id="micRes"></div>
   <div class="row"><button class="small bad" id="resetProg" type="button">Tanulási állás törlése</button></div>
 </section>
@@ -174,7 +184,16 @@
   function stats() {
     var learned = 0;
     WORDS.forEach(function (w) { if (PROG[w.key] && PROG[w.key].b >= 3) learned++; });
-    $("stat").textContent = WORDS.length + " szó · megtanulva: " + learned + " · most: ✓" + sess.ok + " ✗" + sess.no;
+    $("stat").textContent = WORDS.length + " szó · megtanulva: " + learned + " · most: ✓" + sess.ok + " ×" + sess.no + " · átl. válaszidő: " + fmtRT(RT) + " (összesen " + fmtRT(RTall) + ")";
+  }
+  // ---------- válaszidő mérése ----------
+  var RT = { s: 0, n: 0 }, RTall = { s: 0, n: 0 }, askT = 0;
+  try { RTall = JSON.parse(lsGet("sk_rt", "")) || RTall; } catch (e) {}
+  function fmtRT(o) { return o.n ? (o.s / o.n / 1000).toFixed(1).replace(".", ",") + " mp" : "–"; }
+  function recordRT(ms) {
+    if (!(ms > 100) || ms > 120000) return;
+    RT.s += ms; RT.n++; RTall.s += ms; RTall.n++;
+    lsSet("sk_rt", JSON.stringify(RTall)); stats();
   }
 
   // ---------- kiválasztás ----------
@@ -190,7 +209,7 @@
   function mark(w, good) {
     var p = PROG[w.key] || (PROG[w.key] = { b: 0, ok: 0, no: 0 });
     if (good) { p.b = Math.min(4, p.b + 1); p.ok++; sess.ok++; } else { p.b = 0; p.no++; sess.no++; }
-    p.t = Date.now(); saveProg(); stats();
+    p.t = Date.now(); saveProg(); graded = true; stats();
   }
 
   // ---------- hang ----------
@@ -243,16 +262,19 @@
   function hasVoices() { return !!(synth && synth.getVoices().length); }
   function playUrl(url, maxMs) {
     return new Promise(function (res) {
-      var a = getPlayer(), done = false, started = false, t0 = Date.now(), r = (parseFloat($("rate").value) || 0.95) / 0.95;
+      var a = getPlayer(), done = false, started = false, t0 = Date.now(), r = (parseFloat($("rate").value) || 0.95) / 0.95, tok = (a._tok = (a._tok || 0) + 1);
+      function mine() { return a._tok === tok; } // a lejátszót közben átvehette egy újabb felolvasás
       function fin(v, why) {
         if (done) return; done = true; clearTimeout(tm); clearTimeout(st);
-        a.onended = a.onerror = a.onplaying = null; curAudio = null; netErr = why || ""; res(v);
+        if (mine()) { a.onended = a.onerror = a.onplaying = null; curAudio = null; }
+        netErr = why || ""; res(v);
       }
-      var st = setTimeout(function () { if (!started) { try { a.pause(); } catch (e) {} fin(-1, "nem töltött be 6 mp alatt"); } }, 6000);
-      var tm = setTimeout(function () { try { a.pause(); } catch (e) {} fin(started ? Date.now() - t0 : -1, started ? "" : "időtúllépés"); }, maxMs);
+      var st = setTimeout(function () { if (!started) { if (mine()) { try { a.pause(); } catch (e) {} } fin(-1, "nem töltött be 6 mp alatt"); } }, 6000);
+      var tm = setTimeout(function () { if (mine()) { try { a.pause(); } catch (e) {} } fin(started ? Date.now() - t0 : -1, started ? "" : "időtúllépés"); }, maxMs);
       a.onplaying = function () { started = true; };
       a.onended = function () { fin(Date.now() - t0); };
       a.onerror = function () { fin(-1, "betöltési hiba (kód " + (a.error ? a.error.code : "?") + ")"); };
+      a.onpause = null;
       try {
         a.src = url; a.defaultPlaybackRate = r; a.playbackRate = r; curAudio = a;
         var pr = a.play(); if (pr && pr.catch) pr.catch(function (e) { fin(-1, "lejátszás elutasítva (" + ((e && e.name) || "hiba") + ")"); });
@@ -348,10 +370,20 @@
       return new Promise(function (res) {
         var mime = recMime();
         if (mime === null) { res({ err: "nincs MediaRecorder" }); return; }
-        var rec, chunks = [], done = false, finished = false, aborted = false, spoke = false, lastVoice = 0, noise = 0, nN = 0, t0 = Date.now(), src = null, an = null, buf = null;
-        try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); } catch (e) { res({ err: "MediaRecorder: " + e.message }); return; }
-        var ctx = ensureCtx();
-        try { if (!ctx || ctx.state !== "running") throw 0; src = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (e) { an = null; }
+        var rec, chunks = [], done = false, finished = false, aborted = false, spoke = false, onset = -1, lastVoice = 0, noise = 0, nN = 0, t0 = Date.now(), src = null, an = null, buf = null, recStream = stream;
+        var ctx = ensureCtx(), gain = parseFloat(lsGet("sk_micGain", "3")) || 1;
+        try {
+          if (!ctx || ctx.state !== "running") throw 0;
+          src = ctx.createMediaStreamSource(stream);
+          var gn = ctx.createGain(); gn.gain.value = gain; src.connect(gn);
+          an = ctx.createAnalyser(); an.fftSize = 1024; gn.connect(an); buf = new Uint8Array(an.fftSize);
+          if (gain !== 1 && ctx.createMediaStreamDestination) {
+            // erősítés + kompresszor, hogy a hangos beszéd se torzuljon; ezt vesszük fel
+            var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.2;
+            var dest = ctx.createMediaStreamDestination(); gn.connect(comp); comp.connect(dest); recStream = dest.stream;
+          }
+        } catch (e) { an = null; recStream = stream; }
+        try { rec = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream); } catch (e) { res({ err: "MediaRecorder: " + e.message }); return; }
         function level() {
           if (!an) return 1; // nincs mérés: mindent beszédnek veszünk
           an.getByteTimeDomainData(buf);
@@ -360,7 +392,7 @@
         }
         function fin() {
           if (finished) return; finished = true;
-          res({ blob: new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }), spoke: spoke, aborted: aborted, ms: Date.now() - t0 });
+          res({ blob: new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }), spoke: spoke, onset: onset, aborted: aborted, ms: Date.now() - t0 });
         }
         function stop() {
           if (done) return; done = true; clearInterval(iv);
@@ -372,7 +404,7 @@
           var now = Date.now() - t0, r = level();
           if (now < 250) { noise += r; nN++; return; }
           var thr = Math.min(0.06, Math.max(0.012, (nN ? noise / nN : 0.005) * 3));
-          if (r > thr) { spoke = true; lastVoice = now; }
+          if (r > thr) { if (!spoke) onset = now; spoke = true; lastVoice = now; }
           if (onTick) onTick(Math.max(0, Math.ceil((sec * 1000 - now) / 1000)), spoke);
           if (spoke && now - lastVoice > 1200) stop();
           else if (!spoke && now >= sec * 1000) stop();
@@ -410,7 +442,7 @@
       if (r.aborted) return { alts: [], err: "aborted" };
       if (!r.spoke || !r.blob.size) return { alts: [], err: "" }; // csendet nem küldünk el
       setState("Feldolgozás…", "speak");
-      return groqSTT(r.blob, lang);
+      return groqSTT(r.blob, lang).then(function (x) { x.onset = r.onset; return x; });
     });
   }
   function fatalRecErr(e) {
@@ -467,7 +499,59 @@
     $("q").textContent = c.q;
     $("a").textContent = " "; $("a").className = "a";
     $("heard").innerHTML = "&nbsp;";
+    graded = false; askT = 0; $("typeIn").value = "";
     return true;
+  }
+  var graded = false, ansMode = lsGet("sk_ans", "voice") === "type" ? "type" : "voice";
+  function paintAns() {
+    var b = $("ansSeg").querySelectorAll("button"), i;
+    for (i = 0; i < b.length; i++) b[i].classList.toggle("on", b[i].getAttribute("data-m") === ansMode);
+    $("typeRow").hidden = ansMode !== "type";
+  }
+  function focusType() { if (ansMode === "type") { try { $("typeIn").focus(); } catch (e) {} } }
+  // Megszakítja a folyamatban lévő felolvasást / felvételt, de a kikérdezés (running) marad
+  function interrupt() {
+    runId++;
+    try { if (synth) synth.cancel(); } catch (e) {}
+    try { if (curAudio) curAudio.pause(); } catch (e) {}
+    try { if (curRec) curRec.abort(); } catch (e) {}
+    curRec = null;
+    return runId;
+  }
+  // Kérdés felolvasása kézi módban (nem fut a kikérdezés)
+  function askCurrent(id) {
+    if (!cur) return;
+    var c = qa();
+    setState("Felolvasás…", "speak");
+    speak(c.q, c.ql).then(function () {
+      if (id !== runId) return;
+      askT = Date.now();
+      setState(ansMode === "type" ? "Írd be a választ, majd OK" : "Készen áll", "");
+      focusType();
+    });
+  }
+  // Tudom / Nem tudom / beírt válasz: kiírja, kimondja, kis szünet, majd jön a következő szó
+  function gradeAndNext(good, typed) {
+    if (!cur) return;
+    var id = interrupt(), c = qa(), wasRun = running;
+    if (askT && !graded) recordRT(Date.now() - askT);
+    if (!graded) mark(cur, good);
+    if (typed !== undefined) $("heard").textContent = typed ? "Beírtad: " + typed : "Nem írtál semmit";
+    reveal(good ? "good" : "wrong");
+    setState(good ? "Jó! ✓" : "A helyes válasz:", "speak");
+    beep(good ? [660, 880] : [300, 220]).then(function () {
+      if (id !== runId) return;
+      return speak(c.a, c.al);
+    }).then(function () { return wait(1500); }).then(function () {
+      if (id !== runId) return;
+      if (wasRun && running) loop(id);
+      else if (newCard()) askCurrent(id);
+    });
+  }
+  function submitTyped() {
+    if (!cur) return;
+    var v = $("typeIn").value.trim();
+    gradeAndNext(!!v && matches([v], qa().a), v);
   }
   function reveal(cls) { var c = qa(); $("a").textContent = c.a; $("a").className = "a" + (cls ? " " + cls : ""); }
 
@@ -491,7 +575,9 @@
     speak(c.q, c.ql).then(function (ms) {
       if (ms < 350) { diag("A felolvasás nem szólalt meg (" + lastEngine + ", " + ms + " ms). Próbáld a Beállítások → Hangpróba gombot."); return wait(1200); }
     }).then(function () {
-      if (!alive(id)) return;
+      if (!alive(id)) return "x";
+      askT = Date.now();
+      if (ansMode === "type") { setState("Írd be a választ, majd OK", ""); focusType(); return "wait"; } // az OK / gombok viszik tovább
       var mode = recOff ? "off" : recMode();
       if (mode !== "off") return listenRound(id, c, sec, 0, mode);
       // nincs hangfelismerés: gondolkodási idő, majd a válasz
@@ -501,7 +587,7 @@
         reveal(""); setState("Válasz…", "speak");
         return speak(c.a, c.al).then(function () { return wait(2200); });
       });
-    }).then(function () { if (alive(id)) loop(id); });
+    }).then(function (v) { if (v !== "wait" && alive(id)) loop(id); });
   }
   function listenRound(id, c, sec, tries, mode) {
     var t0;
@@ -522,7 +608,7 @@
       }
       var qn = norm(c.q), alts = r.alts.filter(function (x) { var n = norm(x); return n && n !== qn; });
       diag("Mikrofon: " + (r.err ? "hiba: " + r.err + (r.err === "network" ? " (a hangfelismerő szolgáltatás nem érhető el, újrapróbálom)" : "") + " · " : "") + el + " ms · " + (alts.length ? alts.length + " találat" : "nincs szöveg"));
-      if (alts.length) failN = 0;
+      if (alts.length) { failN = 0; recordRT(r.onset >= 0 ? r.onset : el); askT = 0; }
       $("heard").textContent = alts.length ? "Hallottam: " + alts[0] : "";
       var cmd = alts.length ? command(alts) : "";
       if (cmd === "stop") { stopAll("Leállítva hangparanccsal"); return; }
@@ -554,11 +640,26 @@
 
   // ---------- kézi gombok ----------
   $("goBtn").addEventListener("click", function () { if (running) stopAll(); else start(); });
-  $("nextBtn").addEventListener("click", function () { if (running) { stopAll(); } newCard(); });
-  $("repBtn").addEventListener("click", function () { if (!cur) return; var c = qa(); speak(c.q, c.ql); });
-  $("showBtn").addEventListener("click", function () { if (!cur) return; var c = qa(); reveal(""); speak(c.a, c.al); });
-  $("yesBtn").addEventListener("click", function () { if (cur) { mark(cur, true); reveal("good"); } });
-  $("noBtn").addEventListener("click", function () { if (cur) { mark(cur, false); reveal("wrong"); } });
+  $("nextBtn").addEventListener("click", function () {
+    unlockAudio(); ensureCtx();
+    var id = interrupt();
+    if (running) loop(id); else if (newCard()) askCurrent(id);
+  });
+  $("repBtn").addEventListener("click", function () {
+    if (!cur) return; var c = qa();
+    if (running) { var id = interrupt(); speak(c.q, c.ql).then(function () { if (alive(id)) { var m = recOff ? "off" : recMode(); askT = Date.now(); if (ansMode === "type") { setState("Írd be a választ, majd OK", ""); focusType(); } else if (m !== "off") listenRound(id, c, parseInt($("listenSec").value, 10) || 8, 0, m).then(function () { if (alive(id)) loop(id); }); else loop(id); } }); }
+    else speak(c.q, c.ql).then(function () { if (!askT) askT = Date.now(); });
+  });
+  $("showBtn").addEventListener("click", function () { if (!cur) return; var c = qa(); if (running) stopAll("Megállítva (felfedés)"); else interrupt(); reveal(""); speak(c.a, c.al); });
+  $("yesBtn").addEventListener("click", function () { gradeAndNext(true); });
+  $("noBtn").addEventListener("click", function () { gradeAndNext(false); });
+  $("typeOk").addEventListener("click", submitTyped);
+  $("typeIn").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); submitTyped(); } });
+  $("ansSeg").addEventListener("click", function (e) {
+    var m = e.target.getAttribute && e.target.getAttribute("data-m"); if (!m) return;
+    ansMode = m; lsSet("sk_ans", m); paintAns();
+    if (running) { var id = interrupt(); loop(id); } else focusType();
+  });
   $("dirSeg").addEventListener("click", function (e) {
     var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (!d) return;
     dirMode = d; lsSet("sk_dir", d); paintDir();
@@ -585,7 +686,7 @@
       return speak("szia, ez egy próba", "hu-HU").then(function (b) { $("ttsRes").textContent = "Angol – " + r1 + " · Magyar – " + lastEngine + ": " + b + " ms. Ha nem hallottál semmit, fotózd le ezt a sort."; });
     });
   });
-  $("resetProg").addEventListener("click", function () { if ($("resetProg").getAttribute("data-s") !== "1") { $("resetProg").setAttribute("data-s", "1"); $("resetProg").textContent = "Biztosan? Még egy koppintás"; return; } PROG = {}; saveProg(); sess = { ok: 0, no: 0 }; stats(); $("resetProg").removeAttribute("data-s"); $("resetProg").textContent = "Tanulási állás törlése"; });
+  $("resetProg").addEventListener("click", function () { if ($("resetProg").getAttribute("data-s") !== "1") { $("resetProg").setAttribute("data-s", "1"); $("resetProg").textContent = "Biztosan? Még egy koppintás"; return; } PROG = {}; saveProg(); sess = { ok: 0, no: 0 }; RT = { s: 0, n: 0 }; RTall = { s: 0, n: 0 }; lsSet("sk_rt", JSON.stringify(RTall)); stats(); $("resetProg").removeAttribute("data-s"); $("resetProg").textContent = "Tanulási állás törlése"; });
   $("groqKey").value = groqKey();
   function saveKey() { lsSet("sk_groqkey", $("groqKey").value.replace(/\s+/g, "")); $("groqKey").value = groqKey(); recOff = false; voiceInfo(); }
   $("groqKey").addEventListener("change", saveKey);
@@ -607,7 +708,7 @@
       $("micRes").textContent = x.err ? "Hiba: " + x.err : "Működik! Ezt értettem: „" + (x.alts[0] || "") + "”";
     });
   });
-  ["listenSec", "rate", "beepSel", "ttsSel", "recSel"].forEach(function (id) { $(id).value = lsGet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); if (id === "ttsSel") { netBad = false; brBad = false; } if (id === "recSel") { recOff = false; voiceInfo(); } }); if (!$(id).value) $(id).selectedIndex = id === "listenSec" ? 2 : 0; });
+  ["listenSec", "rate", "beepSel", "ttsSel", "recSel", "micGain"].forEach(function (id) { $(id).value = lsGet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); if (id === "ttsSel") { netBad = false; brBad = false; } if (id === "recSel") { recOff = false; voiceInfo(); } }); if (!$(id).value) $(id).selectedIndex = id === "listenSec" ? 2 : 0; });
   function voiceInfo() {
     var h = pickVoice("hu-HU"), e = pickVoice("en-US"), t = [];
     t.push(synth ? ("Felolvasás: magyar hang " + (h ? "van" : "NINCS") + ", angol hang " + (e ? "van" : "NINCS") + ".") : "Felolvasás: nem támogatott ebben a böngészőben.");
@@ -616,7 +717,7 @@
     $("voiceInfo").textContent = t.join(" ");
   }
   if (synth) { synth.onvoiceschanged = voiceInfo; }
-  voiceInfo(); paintDir();
+  voiceInfo(); paintDir(); paintAns();
   loadWords().then(function () { newCard(); });
 })();
 </script>
