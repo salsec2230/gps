@@ -1,21 +1,179 @@
-angol;magyar
-apple;alma
-car;autó/kocsi
-house;ház
-to run;fut/szalad
-water;víz
-book;könyv
-to drive;vezet
-road;út
-traffic;forgalom
-speed limit;sebességkorlátozás
-fuel;üzemanyag
-bridge;híd
-tired;fáradt
-beautiful;gyönyörű
-to remember;emlékezik
-weather;időjárás
-meeting;találkozó/megbeszélés
-to borrow;kölcsönkér
-to lend;kölcsönad
-improve;javít/fejleszt
+﻿angol;magyar
+Father Christmas;télapó/mikulás
+Christmas tree;karácsonyfa
+decoration;dekoráció
+tinsel;boa
+candle;gyertya
+star;csillag
+reindeer;rénszarvas
+bulb;gömb
+snowflake;hópihe
+bell;harang
+stocking;zokni
+present/gift;ajándék
+snowman;hóember
+angel;angyal
+mistletoe;fagyöngy
+holly;magyal
+Christmas pudding;karácsonyi süti
+sleigh;szánkó
+candy cane;cukorka
+chimney;kémény
+fireplace;kandalló
+coal;szén
+hug;ölelés
+hope;remény
+greetings;jókívánságok
+guest;vendég
+gingerbread man;mézeskalács emberke
+elf/elves;manó/manók
+eggnog;tojáslikőr
+occasion;alkalom
+North Pole;Északi-sark
+midnight mass;éjféli mise
+Christmas card;karácsonyi képeslap
+sparkle;csillogás
+manger;jászol
+ornament;dísz
+jolly;mulatozás/vidám
+to celebrate;ünnepelni
+to decorate/to ornament;díszíteni
+to wrap;csomagolni
+to look for;keresni
+to sing carols;karácsonyi dalokat énekelni
+to sparkle;szikrázik
+belt;öv
+tie;nyakkendő
+mitten;egyujjas kesztyű
+glove;ötujjas kesztyű
+coat;kabát
+hat;sapka
+scarf;sál
+trousers;nadrág
+socks;zokni
+tights;harisnyanadrág
+vest;trikó
+T-shirt;póló
+dress;ruha
+skirt;szoknya
+jumper/sweater;pulóver
+shoes;cipő
+boots;csizma
+wellington;gumicsizma
+suit;öltöny
+hoodie;kapucnis pulcsi
+jeans;farmer
+shorts;rövidnadrág
+pyjamas;pizsama
+slippers;papucs
+dressing gown;köntös
+size/measurement;méret
+loose;laza
+tight;szoros
+to wear;hordani
+to put on;felvenni
+to take off;levenni
+to get dressed;felöltözni
+to get undressed;levetkőzni
+button;gomb
+pocket;zseb
+zip;zipzár
+to tie;megkötni
+to untie;kioldozni
+to do up;begombolni/becsatolni
+to undo;kigombolni/kicsatolni
+purse;pénztárca
+handkerchief;zsebkendő
+tissue;papír zsebkendő
+cotton;pamut
+silk;selyem
+flax;len
+wool;gyapjú
+wood;fa
+fur;szőrme
+velvet;bársony
+satin;szatén
+Could I try this on?;Felpróbálhatnám ezt?
+It suits you.;Illik hozzád.
+How much is it?;Mennyibe kerül?
+It is too tight.;Ez túl szoros.
+Have you got it in another colour?;Van más színben is?
+What size are you?;Mi a mérete?/Mi a méreted?
+I take a size 10.;10-es a méretem./Tízes a méretem.
+I like them.;Tetszenek nekem.
+Where is the fitting room?;Hol van a próbafülke?
+What are these made of?;Ezek miből készültek?
+Are these washable?;Ezek moshatók?
+No, they have to be dry-cleaned.;Nem, száraztisztítást igényelnek.
+Could you measure my waist?;Megmérné a derekamat?
+I'll take this.;Ezt megveszem.
+It's just right.;Ez pont jó.
+monster;szörny
+pumpkin;tök
+skeleton;csontváz
+spider;pók
+web;pókháló
+mummy;múmia
+coffin;koporsó
+haunted house;kísértetház
+poison;méreg
+cauldron;üst
+grave;sírhely/sír
+vampire;vámpír
+magic hat;varázssapka
+costume;jelmez
+candy;cukorka
+bat;denevér
+Jack o'lantern;lámpás/töklámpás
+spooky;kísérteties
+ghost;szellem
+witch;boszorkány
+scary;ijesztő
+broom;seprű
+to carve;faragni
+to scare;ijeszteni
+to blow;fújni
+Boo!;Bú!
+Trick or Treat!;Csokit vagy csalunk!
+climb up;felmászni
+climb down;lemászni
+hold on;kapaszkodni
+let go;elengedni
+push;meglökni/lökni
+pull;húzni
+balance;egyensúlyozni
+chase;kergetni
+race;versenyezni
+hide;elbújni
+look for;keresni
+dig;ásni
+build;építeni
+knock down;ledönteni
+pick up;felvenni
+drop;leejteni
+fall over;elesni
+trip over;megbotlani valamiben/megbotlani
+bump into;nekimenni/véletlenül összeütközni/összeütközni
+reach;elérni valamit/elérni
+wave;integetni
+laugh;nevetni
+shout;kiabálni
+cheer;éljenezni/biztatni
+join in;bekapcsolódni
+take turns;felváltva csinálni valamit/felváltva csinálni
+play on the swings;hintázni/a hintán játszani
+go down the slide;lecsúszni a csúszdán/csúszdázni
+climb a ladder;létrán mászni/felmászni a létrán
+climb on the climbing frame;mászókán mászni/a mászókán mászni
+kick a ball;labdába rúgni/rúgni a labdát
+throw a ball;labdát dobni/eldobni a labdát
+catch a ball;labdát elkapni/elkapni a labdát
+build a sandcastle;homokvárat építeni
+dig in the sand;ásni a homokban/homokban ásni
+sit on a bench;padon ülni/leülni egy padra
+run across the playground;átfutni a játszótéren
+play with friends;barátokkal játszani/a barátokkal játszani
+take turns on the swing;felváltva hintázni
+join in a game;bekapcsolódni egy játékba/beszállni egy játékba
+have a race;versenyt futni/versenyezni
+play hide-and-seek;bújócskázni/bújócskát játszani
