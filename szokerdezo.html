@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Szókérdező</title>
 <style>
   :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --dim: #8b949e; --line: #30363d; --accent: #5ec8e5; --ok: #3fb950; --bad: #f85149; --warn: #e3b341; }
@@ -47,7 +48,7 @@
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.3</small></h1>
+  <h1>Szókérdező <small>v1.4</small></h1>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
 
@@ -220,23 +221,55 @@
       try { synth.cancel(); synth.speak(u); } catch (e) { fin(); }
     });
   }
-  var curAudio = null, netBad = false, brBad = false, lastEngine = "";
-  function speakNet(text, lang) {
+  var curAudio = null, netBad = false, brBad = false, lastEngine = "", netErr = "", player = null;
+  var SILENT = "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+  // Több internetes hangforrás: ha az egyik nem megy, jön a következő; a működőt megjegyzi.
+  var NET_SRC = [
+    { name: "Google", make: function (t, l) { return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + l + "&q=" + encodeURIComponent(t); } },
+    { name: "Google API", make: function (t, l) { return "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=" + l + "&q=" + encodeURIComponent(t); } },
+    { name: "StreamElements", make: function (t, l) { return l === "en" ? "https://api.streamelements.com/kappa/v2/speech?voice=Brian&text=" + encodeURIComponent(t) : null; } }
+  ];
+  var netIdx = (parseInt(lsGet("sk_netidx", "0"), 10) || 0) % NET_SRC.length;
+  function getPlayer() { if (!player) { player = new Audio(); player.preload = "auto"; } return player; }
+  function unlockAudio() { var p = getPlayer(); try { p.src = SILENT; var pr = p.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+  function hasVoices() { return !!(synth && synth.getVoices().length); }
+  function playUrl(url, maxMs) {
     return new Promise(function (res) {
-      var done = false, t0 = Date.now(), a;
-      function fin(v) { if (!done) { done = true; clearTimeout(tm); curAudio = null; res(v); } }
-      var tm = setTimeout(function () { try { a.pause(); } catch (e) {} fin(-1); }, 9000 + text.length * 200);
+      var a = getPlayer(), done = false, started = false, t0 = Date.now(), r = (parseFloat($("rate").value) || 0.95) / 0.95;
+      function fin(v, why) {
+        if (done) return; done = true; clearTimeout(tm); clearTimeout(st);
+        a.onended = a.onerror = a.onplaying = null; curAudio = null; netErr = why || ""; res(v);
+      }
+      var st = setTimeout(function () { if (!started) { try { a.pause(); } catch (e) {} fin(-1, "nem töltött be 6 mp alatt"); } }, 6000);
+      var tm = setTimeout(function () { try { a.pause(); } catch (e) {} fin(started ? Date.now() - t0 : -1, started ? "" : "időtúllépés"); }, maxMs);
+      a.onplaying = function () { started = true; };
+      a.onended = function () { fin(Date.now() - t0); };
+      a.onerror = function () { fin(-1, "betöltési hiba (kód " + (a.error ? a.error.code : "?") + ")"); };
       try {
-        a = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + lang.slice(0, 2) + "&q=" + encodeURIComponent(text));
-        curAudio = a;
-        a.onended = function () { fin(Date.now() - t0); };
-        a.onerror = function () { fin(-1); };
-        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { fin(-1); });
-      } catch (e) { fin(-1); }
+        a.src = url; a.defaultPlaybackRate = r; a.playbackRate = r; curAudio = a;
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function (e) { fin(-1, "lejátszás elutasítva (" + ((e && e.name) || "hiba") + ")"); });
+      } catch (e) { fin(-1, "kivétel: " + e.message); }
     });
   }
+  function speakNet(text, lang) {
+    var l = lang.slice(0, 2), rid = runId, errs = [], order = [], i;
+    for (i = 0; i < NET_SRC.length; i++) order.push((netIdx + i) % NET_SRC.length);
+    function tryN(k) {
+      if (k >= order.length || rid !== runId) { netErr = errs.join(" · ") || netErr; return Promise.resolve(-1); }
+      var s = NET_SRC[order[k]], url = s.make(text, l);
+      if (!url) return tryN(k + 1);
+      return playUrl(url, 9000 + text.length * 200).then(function (ms) {
+        if (ms >= 0) {
+          if (order[k] !== netIdx) { netIdx = order[k]; lsSet("sk_netidx", String(netIdx)); }
+          lastEngine = "internetes – " + s.name; return ms;
+        }
+        errs.push(s.name + ": " + netErr); return tryN(k + 1);
+      });
+    }
+    return tryN(0);
+  }
   function speak(text, lang) {
-    var m = $("ttsSel").value, useNet = m === "net" ? !netBad : (m === "auto" && !netBad && (!synth || !synth.getVoices().length || brBad));
+    var m = $("ttsSel").value, useNet = m === "net" || (m === "auto" && (!hasVoices() || brBad) && !netBad);
     function viaBrowser() {
       lastEngine = "böngésző";
       return speakBrowser(text, lang).then(function (ms) {
@@ -247,8 +280,10 @@
     function viaNet() {
       lastEngine = "internetes";
       return speakNet(text, lang).then(function (ms) {
-        if (ms < 0) { netBad = true; lastEngine = "internetes (nem sikerült)"; return m === "net" ? 0 : speakBrowser(text, lang); }
-        return ms;
+        if (ms >= 0) return ms;
+        lastEngine = "internetes (nem sikerült: " + netErr + ")";
+        if (m === "net" || !hasVoices()) return 0; // nincs mire visszaváltani, legközelebb újrapróbálja
+        netBad = true; return speakBrowser(text, lang);
       });
     }
     return useNet ? viaNet() : viaBrowser();
@@ -393,6 +428,7 @@
     stopAll(); running = true; failN = 0; diag(""); var id = ++runId;
     $("goBtn").textContent = "■ Leállítás"; $("goBtn").className = "bad";
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) {}
+    unlockAudio();
     if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { wake = l; }).catch(function () {});
     loop(id);
   }
@@ -424,10 +460,10 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   });
   $("ttsTest").addEventListener("click", function () {
-    $("ttsRes").textContent = "Próba…";
+    $("ttsRes").textContent = "Próba…"; netBad = false; brBad = false;
     speak("hello, this is a test", "en-US").then(function (a) {
       var r1 = lastEngine + ": " + a + " ms";
-      return speak("szia, ez egy próba", "hu-HU").then(function (b) { $("ttsRes").textContent = "Angol – " + r1 + " · Magyar – " + lastEngine + ": " + b + " ms. Ha nem hallottál semmit, válaszd az „internetes hang” motort, és próbáld újra."; });
+      return speak("szia, ez egy próba", "hu-HU").then(function (b) { $("ttsRes").textContent = "Angol – " + r1 + " · Magyar – " + lastEngine + ": " + b + " ms. Ha nem hallottál semmit, fotózd le ezt a sort."; });
     });
   });
   $("resetProg").addEventListener("click", function () { if ($("resetProg").getAttribute("data-s") !== "1") { $("resetProg").setAttribute("data-s", "1"); $("resetProg").textContent = "Biztosan? Még egy koppintás"; return; } PROG = {}; saveProg(); sess = { ok: 0, no: 0 }; stats(); $("resetProg").removeAttribute("data-s"); $("resetProg").textContent = "Tanulási állás törlése"; });
