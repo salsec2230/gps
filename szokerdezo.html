@@ -47,7 +47,7 @@
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.1</small></h1>
+  <h1>Szókérdező <small>v1.2</small></h1>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
 
@@ -96,6 +96,8 @@
   <h2>Hang</h2>
   <div class="row"><label>Válaszidő (mp)</label><select id="listenSec"><option>5</option><option selected>8</option><option>12</option></select>
   <label>Beszéd sebessége</label><select id="rate"><option value="0.8">lassú</option><option value="0.95" selected>normál</option><option value="1.1">gyors</option></select></div>
+  <div class="row"><label>Felolvasás motorja</label><select id="ttsSel"><option value="auto" selected>automatikus</option><option value="browser">böngésző hangja</option><option value="net">internetes hang (Google)</option></select><button class="small" id="ttsTest" type="button">🔊 Hangpróba</button></div>
+  <div class="stat" id="ttsRes"></div>
   <div class="row"><label>Hangjelzés (csipp) jó/rossz válasznál</label><select id="beepSel"><option value="0" selected>kikapcsolva</option><option value="1">bekapcsolva</option></select></div>
   <p id="voiceInfo"></p>
   <div class="row"><button class="small bad" id="resetProg" type="button">Tanulási állás törlése</button></div>
@@ -206,7 +208,7 @@
     for (i = 0; i < vs.length; i++) if (vs[i].lang && vs[i].lang.toLowerCase().indexOf(pre) === 0) return vs[i];
     return null;
   }
-  function speak(text, lang) {
+  function speakBrowser(text, lang) {
     return new Promise(function (res) {
       if (!synth) { res(0); return; }
       var t0 = Date.now(), done = false, u = new SpeechSynthesisUtterance(text);
@@ -217,6 +219,39 @@
       var tm = setTimeout(fin, 8000 + text.length * 150);
       try { synth.cancel(); synth.speak(u); } catch (e) { fin(); }
     });
+  }
+  var curAudio = null, netBad = false, brBad = false, lastEngine = "";
+  function speakNet(text, lang) {
+    return new Promise(function (res) {
+      var done = false, t0 = Date.now(), a;
+      function fin(v) { if (!done) { done = true; clearTimeout(tm); curAudio = null; res(v); } }
+      var tm = setTimeout(function () { try { a.pause(); } catch (e) {} fin(-1); }, 9000 + text.length * 200);
+      try {
+        a = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + lang.slice(0, 2) + "&q=" + encodeURIComponent(text));
+        curAudio = a;
+        a.onended = function () { fin(Date.now() - t0); };
+        a.onerror = function () { fin(-1); };
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { fin(-1); });
+      } catch (e) { fin(-1); }
+    });
+  }
+  function speak(text, lang) {
+    var m = $("ttsSel").value, useNet = m === "net" ? !netBad : (m === "auto" && !netBad && (!synth || !synth.getVoices().length || brBad));
+    function viaBrowser() {
+      lastEngine = "böngésző";
+      return speakBrowser(text, lang).then(function (ms) {
+        if (ms < 350 && text.length > 3 && m === "auto" && !netBad) { brBad = true; return viaNet(); }
+        return ms;
+      });
+    }
+    function viaNet() {
+      lastEngine = "internetes";
+      return speakNet(text, lang).then(function (ms) {
+        if (ms < 0) { netBad = true; lastEngine = "internetes (nem sikerült)"; return m === "net" ? 0 : speakBrowser(text, lang); }
+        return ms;
+      });
+    }
+    return useNet ? viaNet() : viaBrowser();
   }
   var curRec = null, failN = 0;
   function listen(lang, sec) {
@@ -296,6 +331,7 @@
   function stopAll(msg) {
     runId++; running = false;
     try { if (synth) synth.cancel(); } catch (e) {}
+    try { if (curAudio) curAudio.pause(); } catch (e) {}
     try { if (curRec) curRec.abort(); } catch (e) {}
     $("goBtn").textContent = "▶ Hangos kikérdezés"; $("goBtn").className = "primary";
     setState(msg || "Megállítva", "");
@@ -308,7 +344,7 @@
     var c = qa(), sec = parseInt($("listenSec").value, 10) || 8;
     setState("Felolvasás…", "speak");
     speak(c.q, c.ql).then(function (ms) {
-      if (ms < 350 && synth) { diag("A felolvasás azonnal véget ért (" + ms + " ms) – nem biztos, hogy szól a hang."); return wait(1200); }
+      if (ms < 350) { diag("A felolvasás nem szólalt meg (" + lastEngine + ", " + ms + " ms). Próbáld a Beállítások → Hangpróba gombot."); return wait(1200); }
     }).then(function () {
       if (!alive(id)) return;
       if (srOK) return listenRound(id, c, sec, 0);
@@ -387,8 +423,15 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv;charset=utf-8" })); a.download = "words.csv";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   });
+  $("ttsTest").addEventListener("click", function () {
+    $("ttsRes").textContent = "Próba…";
+    speak("hello, this is a test", "en-US").then(function (a) {
+      var r1 = lastEngine + ": " + a + " ms";
+      return speak("szia, ez egy próba", "hu-HU").then(function (b) { $("ttsRes").textContent = "Angol – " + r1 + " · Magyar – " + lastEngine + ": " + b + " ms. Ha nem hallottál semmit, válaszd az „internetes hang” motort, és próbáld újra."; });
+    });
+  });
   $("resetProg").addEventListener("click", function () { if ($("resetProg").getAttribute("data-s") !== "1") { $("resetProg").setAttribute("data-s", "1"); $("resetProg").textContent = "Biztosan? Még egy koppintás"; return; } PROG = {}; saveProg(); sess = { ok: 0, no: 0 }; stats(); $("resetProg").removeAttribute("data-s"); $("resetProg").textContent = "Tanulási állás törlése"; });
-  ["listenSec", "rate", "beepSel"].forEach(function (id) { $(id).value = lsGet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); }); });
+  ["listenSec", "rate", "beepSel", "ttsSel"].forEach(function (id) { $(id).value = lsGet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); $(id).addEventListener("change", function () { lsSet(id === "beepSel" ? "sk_beep" : "sk_" + id, $(id).value); if (id === "ttsSel") { netBad = false; brBad = false; } }); });
   function voiceInfo() {
     var h = pickVoice("hu-HU"), e = pickVoice("en-US"), t = [];
     t.push(synth ? ("Felolvasás: magyar hang " + (h ? "van" : "NINCS") + ", angol hang " + (e ? "van" : "NINCS") + ".") : "Felolvasás: nem támogatott ebben a böngészőben.");
