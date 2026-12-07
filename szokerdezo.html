@@ -47,7 +47,7 @@
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.2</small></h1>
+  <h1>Szókérdező <small>v1.3</small></h1>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
 
@@ -240,7 +240,7 @@
     function viaBrowser() {
       lastEngine = "böngésző";
       return speakBrowser(text, lang).then(function (ms) {
-        if (ms < 350 && text.length > 3 && m === "auto" && !netBad) { brBad = true; return viaNet(); }
+        if (ms < 250 && m === "auto" && !netBad) { brBad = true; return viaNet(); }
         return ms;
       });
     }
@@ -368,7 +368,7 @@
         return wait(sec * 1000).then(function () { if (!alive(id)) return; reveal(""); return speak(c.a, c.al).then(function () { return wait(2000); }); });
       }
       var qn = norm(c.q), alts = r.alts.filter(function (x) { var n = norm(x); return n && n !== qn; });
-      diag("Mikrofon: " + (r.err ? "hiba: " + r.err + " · " : "") + el + " ms · " + (alts.length ? alts.length + " találat" : "nincs szöveg"));
+      diag("Mikrofon: " + (r.err ? "hiba: " + r.err + (r.err === "network" ? " (a hangfelismerő szolgáltatás nem érhető el, újrapróbálom)" : "") + " · " : "") + el + " ms · " + (alts.length ? alts.length + " találat" : "nincs szöveg"));
       if (alts.length) failN = 0;
       $("heard").textContent = alts.length ? "Hallottam: " + alts[0] : "";
       var cmd = alts.length ? command(alts) : "";
@@ -380,8 +380,8 @@
       }
       if (!alts.length) {
         failN++;
-        if (failN >= 3) { stopAll("Nem kapok választ a mikrofonról (" + (r.err || "nincs hang") + "), leállítottam."); return; }
-        var rest = Math.max(0, Math.min(sec * 1000, 5000) - el);
+        if (failN >= 6) { stopAll("Nem kapok választ a mikrofonról (" + (r.err || "nincs hang") + "), leállítottam."); return; }
+        var rest = Math.max(0, Math.min(r.err === "network" ? 1500 : sec * 1000, 5000) - el);
         return wait(rest).then(function () { if (!alive(id)) return; reveal(""); setState("Helyes válasz (nem hallottam semmit)", "speak"); return speak(c.a, c.al); }).then(function () { return wait(1500); });
       }
       mark(cur, false); reveal("wrong"); setState("Nem jó – helyes válasz:", "speak");
