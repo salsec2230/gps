@@ -35,7 +35,12 @@
   .dot.listen { background: var(--bad); animation: pulse .8s infinite; } .dot.speak { background: var(--accent); }
   @keyframes pulse { 50% { opacity: .25; } }
   #setup { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 12px; }
-  #setup[hidden] { display: none; }
+  #setup[hidden], #dicts[hidden] { display: none; }
+  #dicts { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  #dicts h2 { font-size: 20px; margin: 0 0 6px; }
+  .ditem { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; font-size: 21px; color: var(--fg); background: var(--bg); cursor: pointer; }
+  .ditem input { width: 30px; height: 30px; flex: 0 0 auto; }
+  .ditem .dd { margin-left: auto; color: var(--dim); font-size: 15px; text-align: right; }
   #setup h2 { font-size: 18px; margin: 14px 0 6px; } #setup h2:first-child { margin-top: 0; }
   #setup p, #setup li { color: var(--dim); font-size: 15px; margin: 4px 0; }
   input[type=text], textarea, select { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
@@ -54,7 +59,8 @@
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.6</small></h1>
+  <h1>Szókérdező <small>v1.7.1</small></h1>
+  <button class="small" id="dictBtn" type="button">📚 Szótárak</button>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
 
@@ -71,6 +77,21 @@
   <label>Válaszidő <select id="listenSec"><option value="3">3 mp</option><option value="5">5 mp</option><option value="8" selected>8 mp</option><option value="10">10 mp</option><option value="12">12 mp</option><option value="15">15 mp</option><option value="20">20 mp</option><option value="30">30 mp</option></select></label>
   <span class="stat" id="stat">Szavak betöltése…</span>
 </div>
+
+<section id="dicts" hidden>
+  <h2>Szótárak – jelöld be, miből kérdezzen</h2>
+  <div class="row">
+    <button class="small" id="dAll" type="button">Összes</button>
+    <button class="small" id="dNone" type="button">Egyik sem</button>
+    <button class="small" id="d30" type="button">Utolsó 30 nap</button>
+    <select id="dSort" style="flex:0 1 220px"><option value="date">Legújabb elöl</option><option value="name">ABC sorrend</option></select>
+    <button class="small" id="dRefresh" type="button">↻ Frissítés</button>
+  </div>
+  <div class="row"><label>Kifejezések</label><select id="maxW" style="flex:0 1 360px"><option value="0">mind (mondatok is)</option><option value="2">legfeljebb 2 szó</option><option value="1">csak 1 szó</option></select><span class="stat">(a „to” nem számít szónak)</span></div>
+  <div id="dList"></div>
+  <div class="row"><button class="primary" id="dUse" type="button">✓ Gyakorlás a kijelöltekből</button></div>
+  <div class="stat" id="dStat"></div>
+</section>
 
 <div class="card">
   <div class="lang" id="qLang">&nbsp;</div>
@@ -93,6 +114,7 @@
 
 <section id="setup" hidden>
   <h2>Szavak forrása (közös az autóval és a PC-vel)</h2>
+  <p>A legegyszerűbb: tölts fel több CSV-t a GitHubon a szokerdezo.html mellé (pl. karacsony.csv, ruhak.csv), és a <b>📚 Szótárak</b> gombbal válaszd ki, melyikből kérdezzen. Lent egyéni címet is megadhatsz.</p>
   <p>Az autó és a PC ugyanazt a szólistát tölti be, ezért csak egy helyen kell szerkeszteni. Egy sor = egy szó: <b>angol;magyar</b>. Több elfogadott válasz esetén / jellel válaszd el: <b>car;autó/kocsi</b>.</p>
   <ul>
     <li><b>A) GitHub (alap):</b> a <b>words.csv</b> fájl az index.html mellett. PC-n a GitHubon nyisd meg a fájlt, ceruza ikon → szerkesztés → Commit. Az autó a következő megnyitáskor ezt tölti be.</li>
@@ -154,18 +176,25 @@
     lines.forEach(function (l, i) {
       var c = splitRow(l, d), en = (c[0] || "").trim(), hu = (c[1] || "").trim();
       if (!en || !hu) return;
-      if (i === 0 && /^(angol|english|en)$/i.test(en)) return;
+      if (/^(angol|english|en)$/i.test(en) && /^(magyar|hungarian|hu)$/i.test(hu)) return; // fejléc (több fájl összefűzésekor középen is lehet)
       res.push({ en: en, hu: hu, key: en.toLowerCase() + "|" + hu.toLowerCase() });
     });
     return res;
   }
+  var ALLW = [], lastFrom = "";
+  // hány szó: az angol oldal első változata alapján, a kezdő "to" nem számít (to celebrate = 1, to put on = 2)
+  function wordCount(w) { var e = String(w.en).split("/")[0].replace(/[^\p{L}\p{N}' -]/gu, " ").trim().replace(/^to\s+/i, ""); return e ? e.split(/\s+/).length : 0; }
   function setWords(list, from) {
-    WORDS = list;
+    ALLW = list; lastFrom = from;
+    var mx = parseInt(lsGet("sk_maxw", "0"), 10) || 0;
+    WORDS = mx ? list.filter(function (w) { return wordCount(w) <= mx; }) : list;
+    lastKeys = lastKeys.filter(function (k) { return WORDS.some(function (w) { return w.key === k; }); });
     stats();
-    $("srcStat").textContent = from + ": " + list.length + " szó betöltve.";
+    $("srcStat").textContent = from + ": " + list.length + " szó betöltve" + (mx ? ", ebből " + WORDS.length + " kérdezhető (" + (mx === 1 ? "csak 1 szó" : "legfeljebb " + mx + " szó") + ")" : "") + ".";
   }
   function loadWords() {
     var src = lsGet("sk_src", "words.csv") || "words.csv";
+    if (src === "sel") { var sel = getSel(); if (sel.length) { $("srcUrl").value = ""; return loadSel(sel); } src = "words.csv"; }
     if (src === "local:paste") { var lc = parseWords(lsGet("sk_cache", "")); $("srcUrl").value = ""; if (lc.length) { setWords(lc, "Beillesztett lista"); return Promise.resolve(); } src = "words.csv"; }
     $("srcUrl").value = src === "words.csv" ? "" : src;
     $("srcStat").textContent = "Betöltés…";
@@ -180,6 +209,98 @@
       if (c.length) setWords(c, "Nincs kapcsolat (" + e.message + "), a legutóbb mentett lista");
       else { setWords([], "Hiba: " + e.message); }
     });
+  }
+  // ---------- szótárak (CSV-k a GitHub-mappában) ----------
+  function getSel() { try { var a = JSON.parse(lsGet("sk_sel", "[]")); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function niceName(n) { n = n.replace(/\.csv$/i, "").replace(/[_-]+/g, " ").trim(); return n.charAt(0).toUpperCase() + n.slice(1); }
+  function paintDictBtn() { var s = lsGet("sk_src", "") === "sel" ? getSel() : []; $("dictBtn").textContent = "📚 Szótárak" + (s.length ? " (" + s.length + ")" : ""); }
+  function loadSel(sel) {
+    $("srcStat").textContent = "Betöltés…";
+    return Promise.all(sel.map(function (n) {
+      return fetch(n + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (t) { return { n: n, t: t }; }, function () { return { n: n, t: null }; });
+    })).then(function (rs) {
+      var all = [], seen = {}, ok = [], bad = [], txt = [];
+      rs.forEach(function (r) {
+        if (r.t === null) { bad.push(niceName(r.n)); return; }
+        var l = parseWords(r.t); ok.push(niceName(r.n) + " (" + l.length + ")"); txt.push(r.t.replace(/^﻿/, ""));
+        l.forEach(function (w) { if (!seen[w.key]) { seen[w.key] = 1; all.push(w); } });
+      });
+      if (!all.length) throw new Error(bad.length ? "nem tölthető be: " + bad.join(", ") : "üres lista");
+      lsSet("sk_cache", txt.join("\n"));
+      setWords(all, "Szótárak: " + ok.join(", ") + (bad.length ? " · nem sikerült: " + bad.join(", ") : ""));
+    }).catch(function (e) {
+      var c = parseWords(lsGet("sk_cache", ""));
+      if (c.length) setWords(c, "Nincs kapcsolat (" + e.message + "), a legutóbb mentett lista");
+      else setWords([], "Hiba: " + e.message);
+    });
+  }
+  function repoCands() {
+    var o = lsGet("sk_repo", ""), m, segs;
+    if (o) { m = o.split("/"); return [{ owner: m[0], repo: m[1], path: m.slice(2).join("/") }]; }
+    m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    if (!m) return [];
+    segs = location.pathname.split("/").filter(Boolean);
+    if (segs.length && segs[segs.length - 1].indexOf(".") >= 0) segs.pop();
+    var c = [];
+    if (segs.length) c.push({ owner: m[1], repo: segs[0], path: segs.slice(1).join("/") });
+    c.push({ owner: m[1], repo: m[1] + ".github.io", path: segs.join("/") });
+    return c;
+  }
+  function ghJSON(u) {
+    return fetch(u, { headers: { Accept: "application/vnd.github+json" } }).then(function (r) {
+      if (!r.ok) throw new Error("GitHub " + r.status + (r.status === 403 || r.status === 429 ? " – túl sok lekérés, próbáld később" : ""));
+      return r.json();
+    });
+  }
+  function fetchDictList(force) {
+    var cache = null; try { cache = JSON.parse(lsGet("sk_dicts", "")); } catch (e) {}
+    if (!force && cache && cache.files && Date.now() - cache.t < 3 * 3600 * 1000) return Promise.resolve(cache.files);
+    var cands = repoCands(), old = {};
+    (cache && cache.files || []).forEach(function (f) { old[f.name] = f; });
+    if (!cands.length) return Promise.reject(new Error("a lista csak a GitHub Pages oldalon érhető el"));
+    function tryC(i) {
+      var c = cands[i];
+      return ghJSON("https://api.github.com/repos/" + c.owner + "/" + c.repo + "/contents/" + c.path).then(function (arr) {
+        if (!Array.isArray(arr)) throw new Error("nem mappa"); return { c: c, arr: arr };
+      }, function (e) { if (i + 1 < cands.length) return tryC(i + 1); throw e; });
+    }
+    return tryC(0).then(function (x) {
+      var c = x.c, files = x.arr.filter(function (f) { return f.type === "file" && /\.csv$/i.test(f.name); });
+      return Promise.all(files.map(function (f) {
+        var o = old[f.name];
+        if (o && o.sha === f.sha && o.date) return o; // nem változott: nem kérdezzük le újra
+        var d = ghJSON("https://api.github.com/repos/" + c.owner + "/" + c.repo + "/commits?per_page=1&path=" + encodeURIComponent(f.path))
+          .then(function (a) { return (a[0] && a[0].commit && a[0].commit.committer && a[0].commit.committer.date) || ""; }).catch(function () { return (o && o.date) || ""; });
+        var n = fetch(f.name + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { return parseWords(t).length; }).catch(function () { return 0; });
+        return Promise.all([d, n]).then(function (v) { return { name: f.name, sha: f.sha, date: v[0], n: v[1] }; });
+      })).then(function (list) { lsSet("sk_dicts", JSON.stringify({ t: Date.now(), files: list })); return list; });
+    }).catch(function (e) { if (cache && cache.files) { $("dStat").textContent = "Frissítés nem sikerült (" + e.message + "), a legutóbbi lista látszik."; return cache.files; } throw e; });
+  }
+  var DICTS = [];
+  function renderDicts() {
+    var sel = getSel(), list = DICTS.slice(), box = $("dList");
+    if (list.some(function (f) { return !/^words\.csv$/i.test(f.name); })) list = list.filter(function (f) { return !/^words\.csv$/i.test(f.name); });
+    if ($("dSort").value === "name") list.sort(function (a, b) { return niceName(a.name).localeCompare(niceName(b.name), "hu"); });
+    else list.sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
+    box.innerHTML = "";
+    if (!list.length) { box.innerHTML = '<p class="stat">Nem találtam CSV-fájlt a mappában.</p>'; return; }
+    list.forEach(function (f) {
+      var l = document.createElement("label"), cb = document.createElement("input"), nm = document.createElement("span"), dd = document.createElement("span");
+      l.className = "ditem"; cb.type = "checkbox"; cb.value = f.name; cb.checked = sel.indexOf(f.name) >= 0;
+      nm.textContent = niceName(f.name); dd.className = "dd";
+      var dt = f.date ? new Date(f.date) : null;
+      dd.textContent = (dt && !isNaN(dt) ? dt.toLocaleDateString("hu-HU") : "") + (f.n ? " · " + f.n + " szó" : "");
+      l.appendChild(cb); l.appendChild(nm); l.appendChild(dd); box.appendChild(l);
+    });
+  }
+  function checkedDicts() { return Array.prototype.map.call($("dList").querySelectorAll("input:checked"), function (c) { return c.value; }); }
+  function setChecks(fn) { Array.prototype.forEach.call($("dList").querySelectorAll("input"), function (c) { c.checked = fn(c.value); }); }
+  function openDicts(force) {
+    $("dStat").textContent = "Szótárak keresése…";
+    if (!DICTS.length) $("dList").innerHTML = "";
+    fetchDictList(force).then(function (l) { DICTS = l; renderDicts(); if (/keresése/.test($("dStat").textContent)) $("dStat").textContent = ""; })
+      .catch(function (e) { $("dStat").textContent = "Nem sikerült a lista lekérése: " + e.message; });
   }
   function stats() {
     var learned = 0;
@@ -299,6 +420,7 @@
     return tryN(0);
   }
   function speak(text, lang) {
+    text = String(text || "").replace(/\s*\/\s*/g, ", "); // "télapó/mikulás" -> "télapó, mikulás" (ne mondja, hogy "per")
     var m = $("ttsSel").value, useNet = m === "net" || (m === "auto" && (!hasVoices() || brBad) && !netBad);
     function viaBrowser() {
       lastEngine = "böngésző";
@@ -668,11 +790,35 @@
 
   // ---------- beállítások ----------
   $("setBtn").addEventListener("click", function () { var s = $("setup"); s.hidden = !s.hidden; $("setBtn").textContent = s.hidden ? "⚙ Szavak és beállítások" : "⚙ Bezárás"; });
-  $("srcSave").addEventListener("click", function () { lsSet("sk_src", $("srcUrl").value.trim() || "words.csv"); loadWords(); });
+  $("dictBtn").addEventListener("click", function () { var d = $("dicts"); d.hidden = !d.hidden; if (!d.hidden) openDicts(false); });
+  $("dAll").addEventListener("click", function () { setChecks(function () { return true; }); });
+  $("dNone").addEventListener("click", function () { setChecks(function () { return false; }); });
+  $("d30").addEventListener("click", function () {
+    var lim = Date.now() - 30 * 86400000, by = {}; DICTS.forEach(function (f) { by[f.name] = f; });
+    setChecks(function (n) { var f = by[n], t = f && f.date ? Date.parse(f.date) : 0; return t >= lim; });
+  });
+  $("dSort").addEventListener("change", function () { var keep = checkedDicts(); lsSet("sk_dsort", $("dSort").value); renderDicts(); setChecks(function (n) { return keep.indexOf(n) >= 0; }); });
+  $("maxW").value = String(parseInt(lsGet("sk_maxw", "0"), 10) || 0);
+  $("maxW").addEventListener("change", function () {
+    lsSet("sk_maxw", $("maxW").value);
+    setWords(ALLW, lastFrom); $("dStat").textContent = $("srcStat").textContent;
+    if (!running && cur && WORDS.indexOf(cur) < 0) newCard();
+  });
+  $("dRefresh").addEventListener("click", function () { openDicts(true); });
+  $("dUse").addEventListener("click", function () {
+    var s = checkedDicts();
+    if (!s.length) { $("dStat").textContent = "Jelölj be legalább egy szótárat."; return; }
+    if (running) stopAll();
+    lsSet("sk_sel", JSON.stringify(s)); lsSet("sk_src", "sel"); paintDictBtn(); lastKeys = [];
+    $("dStat").textContent = "Betöltés…";
+    loadWords().then(function () { $("dStat").textContent = $("srcStat").textContent; newCard(); setTimeout(function () { $("dicts").hidden = true; }, 900); });
+  });
+  $("dSort").value = lsGet("sk_dsort", "date") === "name" ? "name" : "date";
+  $("srcSave").addEventListener("click", function () { lsSet("sk_src", $("srcUrl").value.trim() || "words.csv"); paintDictBtn(); loadWords(); });
   $("pasteUse").addEventListener("click", function () {
     var l = parseWords($("paste").value);
     if (!l.length) { $("srcStat").textContent = "Nem találtam érvényes sort (angol;magyar)."; return; }
-    lsSet("sk_cache", $("paste").value); lsSet("sk_src", "local:paste"); setWords(l, "Beillesztett lista");
+    lsSet("sk_cache", $("paste").value); lsSet("sk_src", "local:paste"); paintDictBtn(); setWords(l, "Beillesztett lista");
   });
   $("csvDl").addEventListener("click", function () {
     var t = "angol;magyar\n" + WORDS.map(function (w) { return w.en + ";" + w.hu; }).join("\n") + "\n";
@@ -718,6 +864,7 @@
   }
   if (synth) { synth.onvoiceschanged = voiceInfo; }
   voiceInfo(); paintDir(); paintAns();
+  paintDictBtn();
   loadWords().then(function () { newCard(); });
 })();
 </script>
