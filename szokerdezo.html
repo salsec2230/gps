@@ -8,6 +8,8 @@
 <style>
   :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --dim: #8b949e; --line: #30363d; --accent: #5ec8e5; --ok: #3fb950; --bad: #f85149; --warn: #e3b341; }
   * { box-sizing: border-box; }
+  body { transition: background-color .25s; }
+  body.flash-ok { background: #1e7b3a !important; } body.flash-bad { background: #a32020 !important; } body.flash-none { background: #8a6200 !important; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px; }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   h1 { margin: 0; font-size: 24px; flex: 1; }
@@ -59,7 +61,7 @@
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v1.7.1</small></h1>
+  <h1>Szókérdező <small>v1.8</small></h1>
   <button class="small" id="dictBtn" type="button">📚 Szótárak</button>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
@@ -88,6 +90,9 @@
     <button class="small" id="dRefresh" type="button">↻ Frissítés</button>
   </div>
   <div class="row"><label>Kifejezések</label><select id="maxW" style="flex:0 1 360px"><option value="0">mind (mondatok is)</option><option value="2">legfeljebb 2 szó</option><option value="1">csak 1 szó</option></select><span class="stat">(a „to” nem számít szónak)</span></div>
+  <div class="row"><label>Megtanult szavak</label><select id="hideL" style="flex:0 1 300px"><option value="0">ezeket is kérdezze</option><option value="1">ne kérdezze (fogyó lista)</option></select>
+    <label>Megtanult, ha egymás után</label><select id="learnN" style="flex:0 1 160px"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select><label>jó a válasz</label></div>
+  <div class="row"><button class="small" id="relearn" type="button">↺ Újrakezdés: a kiválasztott szavak újra nem megtanultak</button></div>
   <div id="dList"></div>
   <div class="row"><button class="primary" id="dUse" type="button">✓ Gyakorlás a kijelöltekből</button></div>
   <div class="stat" id="dStat"></div>
@@ -302,10 +307,13 @@
     fetchDictList(force).then(function (l) { DICTS = l; renderDicts(); if (/keresése/.test($("dStat").textContent)) $("dStat").textContent = ""; })
       .catch(function (e) { $("dStat").textContent = "Nem sikerült a lista lekérése: " + e.message; });
   }
+  function learnN() { return parseInt(lsGet("sk_learnN", "3"), 10) || 3; }
+  function hideLearned() { return lsGet("sk_hideL", "0") === "1"; }
+  function isLearned(w) { var p = PROG[w.key]; return !!p && p.b >= learnN(); }
   function stats() {
     var learned = 0;
-    WORDS.forEach(function (w) { if (PROG[w.key] && PROG[w.key].b >= 3) learned++; });
-    $("stat").textContent = WORDS.length + " szó · megtanulva: " + learned + " · most: ✓" + sess.ok + " ×" + sess.no + " · átl. válaszidő: " + fmtRT(RT) + " (összesen " + fmtRT(RTall) + ")";
+    WORDS.forEach(function (w) { if (isLearned(w)) learned++; });
+    $("stat").textContent = WORDS.length + " szó · megtanulva: " + learned + (hideLearned() ? " · hátra: " + (WORDS.length - learned) : "") + " · most: ✓" + sess.ok + " ×" + sess.no + " · átl. válaszidő: " + fmtRT(RT) + " (összesen " + fmtRT(RTall) + ")";
   }
   // ---------- válaszidő mérése ----------
   var RT = { s: 0, n: 0 }, RTall = { s: 0, n: 0 }, askT = 0;
@@ -320,8 +328,9 @@
   // ---------- kiválasztás ----------
   var W = [10, 5, 2.5, 1.2, 0.5];
   function pick() {
-    var pool = WORDS.filter(function (w) { return lastKeys.indexOf(w.key) < 0; });
-    if (!pool.length) pool = WORDS;
+    var base = hideLearned() ? WORDS.filter(function (w) { return !isLearned(w); }) : WORDS;
+    var pool = base.filter(function (w) { return lastKeys.indexOf(w.key) < 0; });
+    if (!pool.length) pool = base;
     if (!pool.length) return null;
     var tot = 0, ws = pool.map(function (w) { var p = PROG[w.key], x = W[p ? p.b : 0]; tot += x; return x; }), r = Math.random() * tot, i;
     for (i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) return pool[i]; }
@@ -330,7 +339,16 @@
   function mark(w, good) {
     var p = PROG[w.key] || (PROG[w.key] = { b: 0, ok: 0, no: 0 });
     if (good) { p.b = Math.min(4, p.b + 1); p.ok++; sess.ok++; } else { p.b = 0; p.no++; sess.no++; }
-    p.t = Date.now(); saveProg(); graded = true; stats();
+    p.t = Date.now(); saveProg(); graded = true; stats(); flash(good ? "ok" : "bad");
+  }
+  // feltűnő visszajelzés: zöld / piros háttér pár másodpercig (új kártyánál visszaáll)
+  var flashTm = null;
+  function flash(k) {
+    var b = document.body; clearTimeout(flashTm);
+    b.classList.remove("flash-ok", "flash-bad", "flash-none");
+    if (!k) return;
+    b.classList.add("flash-" + k);
+    flashTm = setTimeout(function () { flash(""); }, 3500);
   }
 
   // ---------- hang ----------
@@ -613,7 +631,13 @@
   function qa() { return curDir === "eh" ? { q: cur.en, a: cur.hu, ql: "en-US", al: "hu-HU", qn: "ANGOL", an: "magyar" } : { q: cur.hu, a: cur.en, ql: "hu-HU", al: "en-US", qn: "MAGYAR", an: "angol" }; }
   function newCard() {
     cur = pick();
-    if (!cur) { $("q").textContent = "Nincs szó"; $("qLang").innerHTML = "&nbsp;"; return false; }
+    flash("");
+    if (!cur) {
+      var done = hideLearned() && WORDS.length;
+      $("q").textContent = done ? "Mindet megtanultad! 🎉" : "Nincs szó"; $("qLang").innerHTML = "&nbsp;";
+      $("a").textContent = done ? "Újrakezdés: 📚 Szótárak → ↺" : " "; $("a").className = "a good"; $("heard").innerHTML = "&nbsp;";
+      return false;
+    }
     lastKeys.push(cur.key); if (lastKeys.length > Math.min(5, Math.max(0, WORDS.length - 1))) lastKeys.shift();
     curDir = dirMode === "mix" ? (Math.random() < 0.5 ? "eh" : "he") : dirMode;
     var c = qa();
@@ -691,7 +715,7 @@
   function alive(id) { return running && id === runId; }
   function loop(id) {
     if (!alive(id)) return;
-    if (!newCard()) { stopAll("Nincs betöltött szó"); return; }
+    if (!newCard()) { stopAll(hideLearned() && WORDS.length ? "Kész – minden szó megtanulva! 🎉" : "Nincs betöltött szó"); if (hideLearned() && WORDS.length) beep([660, 880, 1100]); return; }
     var c = qa(), sec = parseInt($("listenSec").value, 10) || 8;
     setState("Felolvasás…", "speak");
     speak(c.q, c.ql).then(function (ms) {
@@ -743,7 +767,7 @@
         failN++;
         if (failN >= 6) { stopAll("Nem kapok választ a mikrofonról (" + (r.err || "nincs hang") + "), leállítottam."); return; }
         var rest = Math.max(0, Math.min(r.err === "network" ? 1500 : sec * 1000, 5000) - el);
-        return wait(rest).then(function () { if (!alive(id)) return; reveal(""); setState("Helyes válasz (nem hallottam semmit)", "speak"); return speak(c.a, c.al); }).then(function () { return wait(1500); });
+        return wait(rest).then(function () { if (!alive(id)) return; reveal(""); flash("none"); setState("Helyes válasz (nem hallottam semmit)", "speak"); return speak(c.a, c.al); }).then(function () { return wait(1500); });
       }
       mark(cur, false); reveal("wrong"); setState("Nem jó – helyes válasz:", "speak");
       return beep([300, 220]).then(function () { return speak(c.a, c.al); }).then(function () { return wait(1500); });
@@ -798,6 +822,16 @@
     setChecks(function (n) { var f = by[n], t = f && f.date ? Date.parse(f.date) : 0; return t >= lim; });
   });
   $("dSort").addEventListener("change", function () { var keep = checkedDicts(); lsSet("sk_dsort", $("dSort").value); renderDicts(); setChecks(function (n) { return keep.indexOf(n) >= 0; }); });
+  $("hideL").value = hideLearned() ? "1" : "0"; $("learnN").value = String(learnN());
+  $("hideL").addEventListener("change", function () { lsSet("sk_hideL", $("hideL").value); stats(); if (!running) newCard(); });
+  $("learnN").addEventListener("change", function () { lsSet("sk_learnN", $("learnN").value); stats(); });
+  $("relearn").addEventListener("click", function () {
+    var b = $("relearn");
+    if (b.getAttribute("data-s") !== "1") { b.setAttribute("data-s", "1"); b.textContent = "Biztosan? Még egy koppintás"; return; }
+    WORDS.forEach(function (w) { if (PROG[w.key]) PROG[w.key].b = 0; }); saveProg(); stats();
+    b.removeAttribute("data-s"); b.textContent = "↺ Újrakezdés: a kiválasztott szavak újra nem megtanultak";
+    $("dStat").textContent = WORDS.length + " szó újra a kérdezendők között."; if (!running) newCard();
+  });
   $("maxW").value = String(parseInt(lsGet("sk_maxw", "0"), 10) || 0);
   $("maxW").addEventListener("change", function () {
     lsSet("sk_maxw", $("maxW").value);
