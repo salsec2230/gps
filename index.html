@@ -27,6 +27,7 @@
   }
   header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
   h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  #revClock { width: 80px; height: 80px; margin: -16px 0; flex: none; }
   .status { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--dim); }
   .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); }
   .dot.ok { background: var(--ok); }
@@ -71,7 +72,13 @@
   h1.tap { cursor: pointer; }
   .mapwrap { position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 60; display: flex; flex-direction: column; padding: 12px; gap: 10px; }
   .mapwrap[hidden] { display: none; }
-  .mapwrap iframe { flex: 1; width: 100%; border: 0; border-radius: 10px; background: #ddd; }
+  .mapbox { flex: 1; position: relative; overflow: hidden; border-radius: 10px; background: #cfd8dc; touch-action: none; min-height: 200px; }
+  .mapbox #mapTiles, .mapbox #mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mapbox #mapTiles img { position: absolute; width: 256px; height: 256px; max-width: none; }
+  .mapzoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .mapzoom button { width: 64px; min-height: 64px; padding: 0; font-size: 30px; background: #fff; color: #111; border: 1px solid #999; }
+  .mapattr { position: absolute; left: 6px; bottom: 4px; font-size: 12px; color: #333; background: rgba(255,255,255,.75); padding: 1px 5px; border-radius: 4px; }
+  .mapact { display: flex; gap: 10px; } .mapact button { flex: 1; min-height: 64px; font-size: 22px; }
   .mapwrap .mt { color: #fff; font-size: 18px; font-weight: 700; }
   .callbar[hidden] { display: none; }
   .callbar button { flex: 1 1 0; min-width: 0; min-height: 84px; font-size: 30px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -162,8 +169,9 @@
 </head>
 <body>
 <header>
-  <h1 class="tap" id="ttl">GPS műszerfal <small style="font-size:12px;color:var(--dim);font-weight:400">v11.36</small></h1>
+  <h1 class="tap" id="ttl">GPS műszerfal <small style="font-size:12px;color:var(--dim);font-weight:400">v11.40</small></h1>
   <span class="frost" id="frost" hidden></span>
+  <svg id="revClock" viewBox="-50 -50 100 100" aria-label="Visszafelé járó óra"></svg>
   <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span><button class="small" id="cfgBtn" type="button">⚙ Beállítások</button><a class="btnlike small" href="szokerdezo.html" target="_blank" rel="noopener">Szókérdező</a></div>
 </header>
 <div class="callbar" id="callBar" hidden></div>
@@ -327,7 +335,7 @@
       <div class="sub" id="ttStat" style="font-size:14px">Nincs kulcs megadva.</div></div>
   </section>
 </main>
-<div class="mapwrap" id="mapWrap" hidden><div class="mt" id="mapTxt"></div><iframe id="mapFrame" title="Térkép"></iframe><button class="primary" id="mapClose" type="button">Bezár</button></div>
+<div class="mapwrap" id="mapWrap" hidden><div class="mt" id="mapTxt"></div><div class="mapbox" id="mapBox"><div id="mapTiles"></div><svg id="mapSvg" xmlns="http://www.w3.org/2000/svg"></svg><div class="mapzoom"><button id="mapPlus" type="button">+</button><button id="mapMinus" type="button">−</button><button id="mapFit" type="button">◎</button></div><div class="mapattr">© OpenStreetMap-közreműködők</div></div><div class="mapact"><button class="primary" id="mapNav" type="button">➤ Navigáció</button><button id="mapClose" type="button">Bezár</button></div></div>
 <div class="askwrap" id="callAsk" hidden><div class="ask"><div id="askTxt"></div><div class="actions"><button class="primary" id="askYes" type="button">Hívás</button><button id="askNo" type="button">Mégsem</button></div></div></div>
 
 <div class="actions">
@@ -341,7 +349,7 @@
 
 <p class="foot">A magasság a GPS-vevő által mért érték, a tengerszint feletti magasságtól néhány métert eltérhet, és a vízszintes helyzetnél kevésbé pontos. Ha a böngésző nem ad magasságot, a mező „nincs adat” értéket mutat. Az emelkedőt a legutóbbi kb. 60 méteres szakasz magasságváltozásából számolja, ezért haladás közben mutat értéket, és néhány százalékkal ingadozhat. 2% alatt az utat síknak veszi. A gyorsulás a legutóbbi 2 másodperc sebességváltozásából számolódik (±3 m/s² a sáv széle), a sáv alatt látszik az adatforrás. A km/h érték tizedessel akkor látszik, ha a GPS-pozíciókból számolt, átlagolt sebesség legfeljebb 3 km/h-val tér el az autó értékétől, különben az autó egész értéke látszik. A „km/h” felirat zöld, ha számított érték látszik, szürke, ha az autó értéke. A név előtti „!” azt jelzi, hogy a kereszteződésnél a térképen nincs jelölt tábla vagy lámpa, tehát ott jobbkéz-szabály lehet, de a térkép hiányos lehet, ezért figyelj oda. A körforgalmat, az egyirányú utcákat és a behajtási tilalmakat az OpenStreetMap adataiból számolja, a táblákat nem látja, az időszakos tilalmakat pedig nem veszi figyelembe, ezért csak tájékoztató jellegű. A város és az utcák az OpenStreetMap adataiból jönnek (Overpass és Nominatim szolgáltatás), ehhez internetkapcsolat kell, és az aktuális pozíciót elküldi ezeknek a szolgáltatásoknak. Az időjárást az Open-Meteo adja, ehhez kb. 1 km pontosságra kerekített pozíciót küld. A sebességkorlát, a gyalogátkelők, a fekvőrendőrök és a vasúti átjárók is a térképről jönnek, ezért hiányozhatnak vagy elavultak lehetnek. A szaggatott sárga keretű sebességtábla becsült korlátot jelent: ha az út lakóút és nincs rajta korlát megadva, 50 km/h-val számol. Településen kívül (névtelen vagy számozott országúton, autóúton, gyors haladásnál földúton vagy névtelen mellékúton) az oldal útszám-jelvényt mutat, és 500 m-ig néz előre; a sebességkorlát ilyenkor ismeretlen esetben becsült (130 autópálya, 110 autóút, 90 többi út). A fagyveszély a levegő hőmérsékletéből és a csapadékból következik, az útfelszín ennél hidegebb lehet.</p>
 
-<p class="foot" id="ver">Verzió: 11.36</p>
+<p class="foot" id="ver">Verzió: 11.40</p>
 
 <script>
 (function () {
@@ -503,35 +511,18 @@
   // Számított sebesség (FIFO + összeolvasztás az autó értékével): az utolsó FIFO_POS pozíció (legalább ~3 mp) elmozdulásából jön a pillanatnyi érték,
   // ezekből az utolsó FIFO_SPD értéknek az átlaga a kijelzett sebesség; az új minta kiszorítja a legrégebbit.
   // Ha a pozíciók időbélyege nem megbízható, az érkezési időt használja.
-  var FIFO_POS = 6, posHist = [], calcEst = null, repS = null, offE = null, offN = 0, spdWhy = "", dispAvg = null, shownCalc = null;
-  function computedSpeed(p) {
-    var c = p.coords, arr = Date.now(), ts = p.timestamp || arr;
-    if (!(c.accuracy <= 35)) { spdWhy = "GPS pontosság " + fmt(c.accuracy, 0) + " m"; return null; }
-    var lastH = posHist.length ? posHist[posHist.length - 1] : null;
-    if (lastH && arr - lastH.a > 8000) { posHist = []; calcEst = null; repS = null; offE = null; offN = 0; lastH = null; }
-    if (lastH && lastH.lat === c.latitude && lastH.lon === c.longitude && arr - lastH.a < 300) return calcEst;
-    posHist.push({ t: ts, a: arr, lat: c.latitude, lon: c.longitude, acc: c.accuracy, rep: (c.speed !== null && !isNaN(c.speed)) ? c.speed * 3.6 : null });
-    while (posHist.length > 60 || (posHist.length > FIFO_POS && arr - posHist[1].a >= 4000)) posHist.shift();
-    if (posHist.length < FIFO_POS) { spdWhy = "mintagyűjtés"; return null; }
-    var tsGood = true;
-    for (var k = 1; k < posHist.length; k++) {
-      var dts = posHist[k].t - posHist[k - 1].t;
-      if (dts <= 0 || dts > 5000) { tsGood = false; break; }
+  var FIFO_POS = 6, DF = [], DF_N = 12, calcVal = null, calcRepNow = null, posHist = [], calcEst = null, repS = null, offE = null, offN = 0, spdWhy = "", dispAvg = null, shownCalc = null;
+  // Súlyozott, kétlépéses (Huber) legkisebb négyzetes egyenes-illesztés a megadott pontokra: a meredekség a sebesség (km/h).
+  function lsFit(h, tsGood, cur) {
+    var dt = tsGood ? cur.t - h[0].t : cur.a - h[0].a;
+    if (h.length < 4 || dt < 2000) return null;
+    var pts = [], sw = 0, tm = 0, xm = 0, ym = 0, q, w, m, swr = 0, sr = 0, stt = 0, stx = 0, sty = 0, pass, vx = 0, vy = 0;
+    for (m = 0; m < h.length; m++) {
+      q = xy(h[m].lat, h[m].lon, cur.lat, cur.lon);
+      w = 1 / Math.pow(Math.max(h[m].acc || 5, 3), 2);
+      pts.push({ t: ((tsGood ? h[m].t : h[m].a) - (tsGood ? cur.t : cur.a)) / 1000, x: q.x, y: q.y, w: w });
+      if (h[m].rep !== null) { swr += w; sr += w * h[m].rep; }
     }
-    var cur = posHist[posHist.length - 1], old = posHist[0], dt = tsGood ? cur.t - old.t : cur.a - old.a;
-    if (dt < 2000) { spdWhy = "mintagyűjtés"; return null; }
-    // Súlyozott legkisebb négyzetes egyenes-illesztés az idő függvényében (kelet/észak irányban külön): a meredekség a sebesség.
-    // Az összes pont számít (nem csak a két végpont), a pontosabb fixek nagyobb súlyt kapnak.
-    var pts = [], sw = 0, tm = 0, xm = 0, ym = 0, q, w, m, swr = 0, sr = 0;
-    for (m = 0; m < posHist.length; m++) {
-      q = xy(posHist[m].lat, posHist[m].lon, cur.lat, cur.lon);
-      w = 1 / Math.pow(Math.max(posHist[m].acc || 5, 3), 2);
-      pts.push({ t: ((tsGood ? posHist[m].t : posHist[m].a) - (tsGood ? cur.t : cur.a)) / 1000, x: q.x, y: q.y, w: w });
-      sw += w; tm += w * pts[m].t; xm += w * q.x; ym += w * q.y;
-      if (posHist[m].rep !== null) { swr += w; sr += w * posHist[m].rep; }
-    }
-    // Kétlépéses (Huber-súlyozású) illesztés: a kiugró GPS-pontok (ugrások) súlya lecsökken.
-    var stt = 0, stx = 0, sty = 0, pass, vx = 0, vy = 0;
     for (pass = 0; pass < 2; pass++) {
       sw = 0; tm = 0; xm = 0; ym = 0;
       for (m = 0; m < pts.length; m++) { sw += pts[m].w; tm += pts[m].w * pts[m].t; xm += pts[m].w * pts[m].x; ym += pts[m].w * pts[m].y; }
@@ -542,7 +533,7 @@
         stx += pts[m].w * (pts[m].t - tm) * (pts[m].x - xm);
         sty += pts[m].w * (pts[m].t - tm) * (pts[m].y - ym);
       }
-      if (stt <= 0) break;
+      if (stt <= 0) return null;
       vx = stx / stt; vy = sty / stt;
       if (pass === 0) {
         for (m = 0; m < pts.length; m++) {
@@ -551,10 +542,37 @@
         }
       }
     }
-    if (stt <= 0) { spdWhy = "mintagyűjtés"; return null; }
-    var slope = Math.sqrt(stx * stx + sty * sty) / stt * 3.6, lagFix = 0;
-    if (swr > 0 && cur.rep !== null) lagFix = Math.max(-3, Math.min(3, cur.rep - sr / swr));
-    var val = slope + 0.6 * lagFix;
+    var lag = (swr > 0 && cur.rep !== null) ? Math.max(-3, Math.min(3, cur.rep - sr / swr)) : 0;
+    return { slope: Math.sqrt(stx * stx + sty * sty) / stt * 3.6, lag: lag };
+  }
+  function dfMean() { var a = 0, i; for (i = 0; i < DF.length; i++) a += DF[i]; return DF.length ? a / DF.length : 0; }
+  function computedSpeed(p) {
+    var c = p.coords, arr = Date.now(), ts = p.timestamp || arr;
+    if (!(c.accuracy <= 35)) { spdWhy = "GPS pontosság " + fmt(c.accuracy, 0) + " m"; return null; }
+    var lastH = posHist.length ? posHist[posHist.length - 1] : null;
+    if (lastH && arr - lastH.a > 8000) { posHist = []; calcEst = null; repS = null; offE = null; offN = 0; lastH = null; }
+    if (lastH && lastH.lat === c.latitude && lastH.lon === c.longitude && arr - lastH.a < 300) return calcEst;
+    posHist.push({ t: ts, a: arr, lat: c.latitude, lon: c.longitude, acc: c.accuracy, rep: (c.speed !== null && !isNaN(c.speed)) ? c.speed * 3.6 : null });
+    while (posHist.length > 60 || (posHist.length > FIFO_POS && arr - posHist[1].a >= 8500)) posHist.shift();
+    if (posHist.length < FIFO_POS) { spdWhy = "mintagyűjtés"; return null; }
+    var tsGood = true;
+    for (var k = 1; k < posHist.length; k++) {
+      var dts = posHist[k].t - posHist[k - 1].t;
+      if (dts <= 0 || dts > 5000) { tsGood = false; break; }
+    }
+    function shortWin() {   // rövid ablak: az utolsó ~4 mp (legalább FIFO_POS pont) - gyorsabb GPS-adatfolyamnál több pont kerül bele
+      var st = posHist.length - FIFO_POS;
+      while (st > 0 && cur.a - posHist[st].a < 4000) st--;
+      return posHist.slice(Math.max(0, st));
+    }
+    var cur = posHist[posHist.length - 1], fL = lsFit(posHist, tsGood, cur), fS = lsFit(shortWin(), tsGood, cur);
+    if (!fS) { spdWhy = "mintagyűjtés"; return null; }
+    // Egyenletes haladásra optimalizálva: ha a rövid (6 pont) és a hosszú (~8 mp) ablak egyezik és az autó értéke sem mozog, a hosszú ablak a mérvadó.
+    var rMin = 1e9, rMax = -1e9, rq;
+    for (rq = 0; rq < posHist.length; rq++) if (posHist[rq].rep !== null) { rMin = Math.min(rMin, posHist[rq].rep); rMax = Math.max(rMax, posHist[rq].rep); }
+    var longOK = fL && posHist.length >= 8 && (tsGood ? cur.t - posHist[0].t : cur.a - posHist[0].a) >= 5000;
+    var steady = longOK && Math.abs(fS.slope - fL.slope) <= 1.2 && (rMax - rMin) <= 2.5, use = steady ? fL : fS;
+    var val = use.slope + 0.6 * use.lag;
     // Összeolvasztás: a pozícióból számolt érték zajos (±1 km/h), az autó egész értéke stabil, de durva.
     // Kijelzett = az autó értékének gyors simítása + a (számított - autó) különbség nagyon lassú átlaga.
     // Így az egész érték ugrálása (50/51) kisimul, a tizedes rész pedig lassan, stabilan változik.
@@ -1449,13 +1467,74 @@
     });
     poiShow(false);
   }
-  function showMap(lat, lon, txt, span) {
-    var dn = span / Math.cos(lat * Math.PI / 180), f = $("mapFrame");
-    $("mapTxt").textContent = txt + " · " + lat.toFixed(5) + ", " + lon.toFixed(5);
-    f.src = "https://www.openstreetmap.org/export/embed.html?bbox=" + [lon - dn, lat - span, lon + dn, lat + span].map(function (v) { return v.toFixed(5); }).join("%2C") + "&layer=mapnik&marker=" + lat.toFixed(5) + "%2C" + lon.toFixed(5);
-    $("mapWrap").hidden = false;
+  var MP = { lat: 0, lon: 0, z: 15, cx: 0, cy: 0, w: 0, h: 0, open: false, timer: null, panned: false };
+  function wx(lon, z) { return (lon + 180) / 360 * 256 * Math.pow(2, z); }
+  function wy(lat, z) { var r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * Math.pow(2, z); }
+  function mapMe() {
+    if (!last || !last.coords) return null;
+    var c = last.coords;
+    return { lat: c.latitude, lon: c.longitude, hdg: (lastHeading !== null ? lastHeading : (c.heading !== null && !isNaN(c.heading) ? c.heading : 0)) };
   }
-  $("mapClose").addEventListener("click", function () { $("mapWrap").hidden = true; $("mapFrame").removeAttribute("src"); });
+  function mapFit() {
+    var b = $("mapBox"); MP.w = b.clientWidth || 800; MP.h = b.clientHeight || 400;
+    var me = mapMe(), z = 16;
+    if (me) {
+      for (z = 17; z > 3; z--) {
+        if (Math.abs(wx(me.lon, z) - wx(MP.lon, z)) < MP.w * 0.7 && Math.abs(wy(me.lat, z) - wy(MP.lat, z)) < MP.h * 0.7) break;
+      }
+      MP.cx = (wx(me.lon, z) + wx(MP.lon, z)) / 2; MP.cy = (wy(me.lat, z) + wy(MP.lat, z)) / 2;
+    } else { MP.cx = wx(MP.lon, z); MP.cy = wy(MP.lat, z); }
+    MP.z = z; MP.panned = false;
+  }
+  function mapTiles() {
+    var box = $("mapTiles"), z = MP.z, n = Math.pow(2, z), x0 = MP.cx - MP.w / 2, y0 = MP.cy - MP.h / 2, tx, ty, html = "";
+    for (tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + MP.w) / 256); tx++)
+      for (ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + MP.h) / 256); ty++) {
+        if (ty < 0 || ty >= n) continue;
+        html += '<img alt="" src="https://tile.openstreetmap.org/' + z + "/" + (((tx % n) + n) % n) + "/" + ty + '.png" style="left:' + Math.round(tx * 256 - x0) + "px;top:" + Math.round(ty * 256 - y0) + 'px">';
+      }
+    box.innerHTML = html;
+  }
+  function mapMarks() {
+    var svg = $("mapSvg"), x0 = MP.cx - MP.w / 2, y0 = MP.cy - MP.h / 2, z = MP.z, me = mapMe(), o = "";
+    svg.setAttribute("viewBox", "0 0 " + MP.w + " " + MP.h);
+    var dx = wx(MP.lon, z) - x0, dy = wy(MP.lat, z) - y0;
+    if (me) {
+      var mx = wx(me.lon, z) - x0, my = wy(me.lat, z) - y0;
+      o += '<line x1="' + mx + '" y1="' + my + '" x2="' + dx + '" y2="' + dy + '" stroke="#1565ff" stroke-width="4" stroke-dasharray="10 8" opacity=".8"/>';
+    }
+    o += '<g transform="translate(' + dx + "," + dy + ')"><path d="M0 0C-16-22-22-30-22-40A22 22 0 1 1 22-40C22-30 16-22 0 0Z" fill="#e53935" stroke="#fff" stroke-width="3"/><circle cx="0" cy="-40" r="8" fill="#fff"/></g>';
+    if (me) {
+      o += '<g transform="translate(' + mx + "," + my + ") rotate(" + me.hdg + ')"><path d="M0 0C9 0 13 7 13 17L13 46C13 52 9 55 0 55C-9 55-13 52-13 46L-13 17C-13 7-9 0 0 0Z" fill="#e82127" stroke="#fff" stroke-width="3"/><path d="M-9 14C-6 10 6 10 9 14L8 22L-8 22Z" fill="#1b1b1b"/><rect x="-8" y="38" width="16" height="9" rx="3" fill="#1b1b1b"/><circle cx="0" cy="0" r="4" fill="#1565ff" stroke="#fff" stroke-width="2"/></g>';
+    }
+    svg.innerHTML = o;
+  }
+  function mapDraw(tiles) { if (tiles) mapTiles(); mapMarks(); }
+  function showMap(lat, lon, txt) {
+    MP.lat = lat; MP.lon = lon;
+    $("mapTxt").textContent = txt + " · " + lat.toFixed(5) + ", " + lon.toFixed(5);
+    $("mapWrap").hidden = false; MP.open = true;
+    mapFit(); mapDraw(true);
+    clearInterval(MP.timer); MP.timer = setInterval(function () { if (MP.open) mapMarks(); }, 2000);
+  }
+  function mapClose() { $("mapWrap").hidden = true; MP.open = false; clearInterval(MP.timer); $("mapTiles").innerHTML = ""; }
+  function mapZoom(d) { var nz = Math.max(3, Math.min(18, MP.z + d)); if (nz === MP.z) return; var k = Math.pow(2, nz - MP.z); MP.cx *= k; MP.cy *= k; MP.z = nz; MP.panned = true; mapDraw(true); }
+  $("mapClose").addEventListener("click", mapClose);
+  $("mapPlus").addEventListener("click", function () { mapZoom(1); });
+  $("mapMinus").addEventListener("click", function () { mapZoom(-1); });
+  $("mapFit").addEventListener("click", function () { mapFit(); mapDraw(true); });
+  $("mapNav").addEventListener("click", function () {
+    var a = document.createElement("a");
+    a.href = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + MP.lat.toFixed(6) + "," + MP.lon.toFixed(6);
+    a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+  (function () {
+    var box = $("mapBox"), sx = 0, sy = 0, drag = false;
+    box.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest(".mapzoom")) return; drag = true; sx = e.clientX; sy = e.clientY; try { box.setPointerCapture(e.pointerId); } catch (x) {} });
+    box.addEventListener("pointermove", function (e) { if (!drag) return; MP.cx -= e.clientX - sx; MP.cy -= e.clientY - sy; sx = e.clientX; sy = e.clientY; MP.panned = true; mapDraw(true); });
+    box.addEventListener("pointerup", function () { drag = false; });
+    box.addEventListener("pointercancel", function () { drag = false; });
+  })();
   // Gyorshívó gombok (3 db): felirat, szám, cím. A cím 300 m-es körzetében kérdés nélkül hív, egyébként megerősítést kér.
   var CALLS = [{ l: "", n: "", a: "" }, { l: "", n: "", a: "" }, { l: "", n: "", a: "" }], pendingNum = "";
   try { var cj = JSON.parse(localStorage.getItem("calls") || "null"); if (cj && cj.length) for (var ci = 0; ci < 3; ci++) if (cj[ci]) CALLS[ci] = cj[ci]; } catch (e) {}
@@ -1639,6 +1718,36 @@
   }
   function fmt(n, d) { return (n === null || n === undefined || isNaN(n)) ? "–" : Number(n).toFixed(d); }
 
+  // Kijelző-FIFO: 500 ms-onként a számított érték bekerül a (12 elemű) sorba, a régi kiesik, a kijelzett sebesség a sor átlaga.
+  // Gyorsításnál/lassításnál (1,2 km/h-nál nagyobb eltérés az átlagtól) a sor újraindul, tehát követi a változást.
+  // Visszafelé járó analóg óra: a mutatók és a számlap is az óramutató járásával ellentétes irányban halad (12 felül, az 1 a bal oldalon).
+  (function () {
+    var svg = $("revClock"), o = '<circle r="48" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>', i, a, r, x, y;
+    for (i = 0; i < 60; i++) {
+      a = -i * 6 * Math.PI / 180; r = i % 5 === 0 ? 40 : 44;
+      o += '<line x1="' + (r * Math.sin(a)).toFixed(2) + '" y1="' + (-r * Math.cos(a)).toFixed(2) + '" x2="' + (46 * Math.sin(a)).toFixed(2) + '" y2="' + (-46 * Math.cos(a)).toFixed(2) + '" stroke="' + (i % 5 === 0 ? "var(--fg)" : "var(--dim)") + '" stroke-width="' + (i % 5 === 0 ? 2 : 1) + '"/>';
+    }
+    for (i = 1; i <= 12; i++) {
+      a = -i * 30 * Math.PI / 180; x = 31 * Math.sin(a); y = -31 * Math.cos(a);
+      o += '<text x="' + x.toFixed(2) + '" y="' + (y + 4).toFixed(2) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)" font-family="system-ui,sans-serif">' + i + '</text>';
+    }
+    o += '<line id="rcH" x1="0" y1="3" x2="0" y2="-19" stroke="var(--fg)" stroke-width="4" stroke-linecap="round"/><line id="rcM" x1="0" y1="4" x2="0" y2="-29" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/><line id="rcS" x1="0" y1="8" x2="0" y2="-36" stroke="var(--bad)" stroke-width="1.6" stroke-linecap="round"/><circle r="3" fill="var(--bad)"/>';
+    svg.innerHTML = o;
+    function tick() {
+      var d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, mi = d.getMinutes() + sec / 60, h = d.getHours() % 12 + mi / 60;
+      $("rcH").setAttribute("transform", "rotate(" + (-h * 30).toFixed(2) + ")");
+      $("rcM").setAttribute("transform", "rotate(" + (-mi * 6).toFixed(2) + ")");
+      $("rcS").setAttribute("transform", "rotate(" + (-sec * 6).toFixed(2) + ")");
+    }
+    tick(); setInterval(tick, 100);
+  })();
+  setInterval(function () {
+    if (calcVal === null || !last || Date.now() - lastFixAt > 3000) return;
+    if (Math.abs(calcVal - dfMean()) > 1.2) DF = [calcVal, calcVal, calcVal]; else DF.push(calcVal);
+    while (DF.length > DF_N) DF.shift();
+    var v = Math.max(calcRepNow - 1.5, Math.min(calcRepNow + 1.5, dfMean()));
+    shownCalc = v; $("spd").textContent = fmt(v, 1); lastSpdKmh = v;
+  }, 500);
   function render(p) {
     var c = p.coords;
     last = p; lastFixAt = Date.now();
@@ -1658,13 +1767,15 @@
     if (repK !== null) {
       if (Math.abs(repK - Math.round(repK)) > 0.05) { vK = repK; vDec = c.accuracy <= 20 ? 1 : 0; }      // az autó tizedes értéket is ad
       else if (compK !== null && repK >= 3 && Math.abs(compK - repK) <= (shownCalc !== null ? 3.5 : 3)) {   // belépés 3, kilépés 3,5 km/h eltérésnél (hiszterézis)                             // egész km/h érkezett: a számított, átlagolt érték, ha 3 km/h-n belül egyezik
-        if (shownCalc === null || Math.abs(compK - shownCalc) >= 0.25) shownCalc = compK;   // 0,25 km/h-n belüli változásnál nem ugrik a kijelzés
+        calcVal = compK; calcRepNow = repK; if (!DF.length) DF = [compK, compK, compK];   // a kijelzett érték a 0,5 mp-es FIFO átlaga (lásd lent)
+        shownCalc = dfMean();
         vK = Math.max(repK - 1.5, Math.min(repK + 1.5, shownCalc)); vDec = 1; spdWhy = ""; usedCalc = true;
       } else {
         dispAvg = null; shownCalc = null; vK = repK; vDec = 0;
         if (compK !== null) spdWhy = repK < 3 ? "áll" : "eltérés: számított " + fmt(compK, 1) + " / autó " + fmt(repK, 0);
       }
     } else if (sp.v !== null) { vK = sp.v * 3.6; vDec = c.accuracy <= 20 ? 1 : 0; }
+    if (!usedCalc) { DF = []; calcVal = null; }
     $("spd").textContent = vK !== null ? fmt(vK, vDec) : "–";
     $("spdUnit").classList.toggle("calc", usedCalc);
     lastSpdKmh = vK; applyLimit();
@@ -1736,7 +1847,7 @@
     $("altMax").textContent = "–";
     prev = null; dist = 0; pts = []; gradeS = null;
     TM.drvCur = TM.stopCur = TM.drvAll = TM.stopAll = 0; TM.t0 = null; TM.state = ""; TM.candN = 0; showTimes();
-    resetAccel(); posHist = []; calcEst = null; repS = null; offE = null; offN = 0; dispAvg = null; shownCalc = null;
+    resetAccel(); posHist = []; calcEst = null; repS = null; offE = null; offN = 0; dispAvg = null; shownCalc = null; DF = []; calcVal = null;
     $("trip").textContent = "0 m";
     $("grade").textContent = "–";
     $("slopeKind").textContent = "Várakozás mozgásra";
