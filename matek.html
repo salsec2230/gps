@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matek gyakorló</title>
+<style>
+  :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --dim: #8b949e; --line: #30363d; --accent: #5ec8e5; --ok: #3fb950; --bad: #f85149; --warn: #e3b341; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px; max-width: 980px; margin-inline: auto; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  h1 { margin: 0; font-size: 24px; flex: 1; } h1 small { font-size: 12px; color: var(--dim); font-weight: 400; }
+  button, a.btn { font: inherit; font-weight: 700; min-height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  button.small, a.btn.small { min-height: 44px; font-size: 16px; padding: 0 14px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06222b; }
+  .stars { font-size: 20px; color: var(--warn); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip { min-height: 44px; font-size: 15px; padding: 0 12px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); color: var(--dim); }
+  .chip.on { background: #12323b; border-color: var(--accent); color: var(--fg); }
+  .chip small { color: var(--dim); font-weight: 400; margin-left: 4px; }
+  .main { display: grid; grid-template-columns: 1fr minmax(260px, 340px); gap: 12px; align-items: start; }
+  @media (max-width: 720px) { .main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px; text-align: center; }
+  .tname { color: var(--dim); font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+  .q { font-size: clamp(30px, 6.5vw, 60px); font-weight: 700; line-height: 1.2; margin: 10px 0 14px; overflow-wrap: anywhere; }
+  .q.word { font-size: clamp(22px, 4vw, 34px); font-weight: 600; }
+  .ans { font-size: clamp(44px, 8vw, 80px); font-weight: 800; min-height: 1.3em; border: 2px dashed var(--line); border-radius: 14px; padding: 4px 10px; color: var(--accent); }
+  .ans.good { border: 2px solid var(--ok); color: var(--ok); } .ans.wrong { border: 2px solid var(--bad); color: var(--bad); }
+  .msg { min-height: 1.6em; margin-top: 10px; font-size: 22px; font-weight: 700; }
+  .heard { color: var(--dim); font-size: 16px; min-height: 1.3em; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pad button { min-height: 80px; font-size: 34px; }
+  .pad .ok { background: var(--ok); border-color: var(--ok); color: #04210c; }
+  .pad .del { background: #3a1d1b; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .row > button { flex: 1 1 140px; }
+  .stat { color: var(--dim); font-size: 15px; margin-top: 10px; }
+  label { color: var(--dim); font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
+  input[type=checkbox] { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Matek gyakorló <small>v1.0 · 3. osztály</small></h1>
+  <span class="stars" id="stars">★ 0</span>
+  <a class="btn small" href="szokerdezo.html">Szókérdező</a>
+  <a class="btn small" href="index.html">Műszerfal</a>
+</header>
+
+<div class="chips" id="chips"></div>
+
+<div class="main">
+  <div>
+    <div class="card">
+      <div class="tname" id="tname">&nbsp;</div>
+      <div class="q" id="q">–</div>
+      <div class="ans" id="ans">?</div>
+      <div class="msg" id="msg">&nbsp;</div>
+      <div class="heard" id="heard">&nbsp;</div>
+    </div>
+    <div class="row">
+      <button id="sayBtn" type="button">🔊 Felolvas</button>
+      <button id="micBtn" type="button">🎤 Mondom a választ</button>
+      <button id="skipBtn" type="button">Tovább ▶</button>
+    </div>
+    <div class="row"><label><input type="checkbox" id="autoRead" checked> Kérdés automatikus felolvasása</label></div>
+    <div class="stat" id="stat"></div>
+    <div class="stat" id="diag"></div>
+  </div>
+  <div class="pad" id="pad"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pickOf(a) { return a[ri(0, a.length - 1)]; }
+  function tens(n) { return Math.round(n / 10) * 10; }
+
+  // ---------- feladattípusok (3. osztály) ----------
+  var TOP = [
+    { id: "add100", n: "Összeadás 100-ig", g: function () { var a = ri(11, 89), b = ri(6, 100 - a); return { q: a + " + " + b + " = ?", s: a + " plusz " + b + ". Mennyi?", a: a + b }; } },
+    { id: "sub100", n: "Kivonás 100-ig", g: function () { var a = ri(21, 99), b = ri(6, a - 1); return { q: a + " − " + b + " = ?", s: a + " mínusz " + b + ". Mennyi?", a: a - b }; } },
+    { id: "add1000", n: "Összeadás 1000-ig", g: function () { var a = ri(110, 900), b = ri(20, 1000 - a); if (Math.random() < 0.5) { a = tens(a); b = Math.max(10, tens(b)); if (a + b > 1000) b = 1000 - a; if (b < 10) { a -= 10; b = 10; } } return { q: a + " + " + b + " = ?", s: a + " plusz " + b + ". Mennyi?", a: a + b }; } },
+    { id: "sub1000", n: "Kivonás 1000-ig", g: function () { var a = ri(210, 1000), b = ri(20, a - 10); if (Math.random() < 0.5) { a = tens(a); b = Math.min(a - 10, Math.max(10, tens(b))); } return { q: a + " − " + b + " = ?", s: a + " mínusz " + b + ". Mennyi?", a: a - b }; } },
+    { id: "mul", n: "Szorzótábla", g: function () { var a = ri(2, 10), b = ri(2, 10); return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b }; } },
+    { id: "div", n: "Osztás", g: function () { var b = ri(2, 10), c = ri(2, 10); return { q: b * c + " : " + b + " = ?", s: b * c + " osztva " + b + ". Mennyi?", a: c }; } },
+    { id: "rem", n: "Maradékos osztás", g: function () { var d = ri(2, 9), k = ri(2, 9), r = ri(1, d - 1), a = d * k + r; return { q: "Mennyi a maradék? " + a + " : " + d, s: "Mennyi a maradék, ha " + a + "-t elosztjuk " + d + "-vel?", a: r }; } },
+    { id: "miss", n: "Hiányzó szám", g: function () {
+        var t = ri(0, 4), a, b, c;
+        if (t === 0) { b = ri(10, 60); c = ri(b + 5, 99); return { q: "□ + " + b + " = " + c, s: "Melyik számhoz adunk " + b + "-t, hogy " + c + " legyen?", a: c - b }; }
+        if (t === 1) { a = ri(10, 60); c = ri(a + 5, 99); return { q: a + " + □ = " + c, s: a + " plusz melyik szám egyenlő " + c + "?", a: c - a }; }
+        if (t === 2) { b = ri(10, 60); c = ri(5, 99 - b + 5); return { q: "□ − " + b + " = " + c, s: "Melyik számból vonunk ki " + b + "-t, hogy " + c + " legyen?", a: c + b }; }
+        if (t === 3) { a = ri(30, 99); c = ri(5, a - 5); return { q: a + " − □ = " + c, s: a + " mínusz melyik szám egyenlő " + c + "?", a: a - c }; }
+        a = ri(2, 9); b = ri(2, 10); return { q: a + " · □ = " + a * b, s: a + " szorozva melyik számmal egyenlő " + a * b + "?", a: b };
+      } },
+    { id: "round", n: "Kerekítés", g: function () {
+        var big = Math.random() < 0.5, n = big ? ri(101, 999) : ri(11, 99);
+        if (big) { while (n % 100 === 0) n = ri(101, 999); return { q: "Kerekítsd százasokra: " + n, s: "Kerekítsd százasokra: " + n, a: Math.round(n / 100) * 100 }; }
+        while (n % 10 === 0) n = ri(11, 99);
+        return { q: "Kerekítsd tízesekre: " + n, s: "Kerekítsd tízesekre: " + n, a: tens(n) };
+      } },
+    { id: "neigh", n: "Számszomszédok", g: function () {
+        var n = ri(20, 998), t = ri(0, 2);
+        if (t === 0) return { q: "Melyik szám következik " + n + " után?", s: "Melyik szám következik " + n + " után?", a: n + 1 };
+        if (t === 1) return { q: "Melyik szám van " + n + " előtt?", s: "Melyik szám van " + n + " előtt?", a: n - 1 };
+        return { q: "Melyik szám van " + n + " és " + (n + 2) + " között?", s: "Melyik szám van " + n + " és " + (n + 2) + " között?", a: n + 1 };
+      } },
+    { id: "unit", n: "Mértékegységek", g: function () {
+        var F = [["m", "cm", 100], ["dm", "cm", 10], ["cm", "mm", 10], ["m", "dm", 10], ["km", "m", 1000], ["kg", "dkg", 100], ["kg", "g", 1000], ["dkg", "g", 10], ["l", "dl", 10]], f = pickOf(F), k = ri(1, 9);
+        if (Math.random() < 0.65) return { q: k + " " + f[0] + " = ? " + f[1], s: k + " " + f[0] + " hány " + f[1] + "?", a: k * f[2] };
+        return { q: k * f[2] + " " + f[1] + " = ? " + f[0], s: k * f[2] + " " + f[1] + " hány " + f[0] + "?", a: k };
+      } },
+    { id: "time", n: "Idő", g: function () {
+        var t = ri(0, 4), k;
+        if (t === 0) { k = ri(1, 5); return { q: k + " óra = ? perc", s: k + " óra hány perc?", a: k * 60 }; }
+        if (t === 1) { k = ri(1, 5); return { q: k * 60 + " perc = ? óra", s: k * 60 + " perc hány óra?", a: k }; }
+        if (t === 2) { k = ri(1, 4); return { q: k + " hét = ? nap", s: k + " hét hány nap?", a: k * 7 }; }
+        if (t === 3) { k = ri(1, 5); return { q: k + " perc = ? másodperc", s: k + " perc hány másodperc?", a: k * 60 }; }
+        var h = ri(1, 3), m = ri(1, 11) * 5; return { q: h + " óra " + m + " perc = ? perc", s: h + " óra " + m + " perc hány perc?", a: h * 60 + m };
+      } },
+    { id: "word", n: "Szöveges feladat", w: true, g: function () {
+        var t = ri(0, 7), a, b, op = pickOf([["ceruza", "ceruzát"], ["alma", "almát"], ["matrica", "matricát"], ["golyó", "golyót"], ["könyv", "könyvet"], ["cukorka", "cukorkát"]]), o = op[0], oa = op[1];
+        if (t === 0) { a = ri(12, 60); b = ri(10, 40); return { q: "Egy dobozban " + a + " " + o + " van, egy másikban " + b + ". Hány " + o + " van összesen?", a: a + b }; }
+        if (t === 1) { a = ri(30, 90); b = ri(6, a - 5); return { q: "Egy zacskóban " + a + " " + o + " volt. Elvettünk belőle " + b + " darabot. Hány " + o + " maradt?", a: a - b }; }
+        if (t === 2) { a = ri(3, 9); b = ri(3, 9); return { q: "Egy dobozban " + a + " " + o + " van. Hány " + o + " van " + b + " dobozban?", a: a * b }; }
+        if (t === 3) { b = ri(2, 9); a = b * ri(3, 9); return { q: a + " " + oa + " " + b + " egyforma kupacba osztunk szét. Hány " + o + " kerül egy kupacba?", a: a / b }; }
+        if (t === 4) { a = ri(30, 99); b = ri(10, a - 5); return { q: "Az egyik gyerek " + a + " matricát gyűjtött, a másik " + b + " matricát. Hány matricával gyűjtött többet az első gyerek?", a: a - b }; }
+        if (t === 5) { a = ri(1, 40) * 10; b = ri(1, 40) * 10; return { q: "Egy füzet " + a + " forintba kerül, egy ceruza " + b + " forintba. Mennyibe kerül a kettő együtt (forintban)?", a: a + b }; }
+        if (t === 6) { a = ri(10, 90) * 10; b = ri(1, a / 10 - 1) * 10; return { q: "Egy gyereknek " + a + " forintja van. " + b + " forintot elkölt. Hány forintja marad?", a: a - b }; }
+        a = ri(3, 9); b = ri(3, 9); return { q: "Egy asztalon " + a + " sor van, minden sorban " + b + " pohár áll. Hány pohár van az asztalon?", a: a * b };
+      } }
+  ];
+  /*TEST*/
+
+  // ---------- állapot ----------
+  var sel = {}, PROG = {}, cur = null, input = "", locked = false, retry = [], nextTimer = null, stars = parseInt(lsGet("sm_stars", "0"), 10) || 0, sess = { ok: 0, no: 0 };
+  try { sel = JSON.parse(lsGet("sm_sel", "{}")) || {}; } catch (e) { sel = {}; }
+  try { PROG = JSON.parse(lsGet("sm_prog", "{}")) || {}; } catch (e) { PROG = {}; }
+  TOP.forEach(function (t) { if (sel[t.id] === undefined) sel[t.id] = true; });
+  function save() { lsSet("sm_sel", JSON.stringify(sel)); lsSet("sm_prog", JSON.stringify(PROG)); lsSet("sm_stars", String(stars)); }
+  function acc(id) { var p = PROG[id]; if (!p || !p.l || !p.l.length) return null; var s = 0; p.l.forEach(function (x) { s += x; }); return s / p.l.length; }
+
+  function paintChips() {
+    var box = $("chips"); box.textContent = "";
+    TOP.forEach(function (t) {
+      var b = document.createElement("button"), a = acc(t.id);
+      b.type = "button"; b.className = "chip" + (sel[t.id] ? " on" : "");
+      b.textContent = t.n;
+      if (a !== null) { var sm = document.createElement("small"); sm.textContent = Math.round(a * 100) + "%"; b.appendChild(sm); }
+      b.addEventListener("click", function () {
+        sel[t.id] = !sel[t.id];
+        var any = TOP.some(function (x) { return sel[x.id]; });
+        if (!any) sel[t.id] = true;
+        save(); paintChips();
+      });
+      box.appendChild(b);
+    });
+  }
+  function stat() { $("stars").textContent = "★ " + stars; $("stat").textContent = "Most: ✓ " + sess.ok + "  ✗ " + sess.no; }
+
+  function chooseTopic() {
+    var act = TOP.filter(function (t) { return sel[t.id]; }), tot = 0, ws = act.map(function (t) { var a = acc(t.id), w = 1 + (a === null ? 1 : (1 - a) * 2.5); tot += w; return w; }), r = Math.random() * tot, i;
+    for (i = 0; i < act.length; i++) { r -= ws[i]; if (r <= 0) return act[i]; }
+    return act[act.length - 1];
+  }
+
+  // ---------- kártya ----------
+  function setInput(v) { input = v; var a = $("ans"); a.textContent = v === "" ? "?" : v; a.className = "ans"; }
+  function nextQ() {
+    clearTimeout(nextTimer); locked = false;
+    retry.forEach(function (r) { r.d--; });
+    var due = retry.filter(function (r) { return r.d <= 0; })[0], t, p;
+    if (due) { retry.splice(retry.indexOf(due), 1); cur = due.p; t = due.t; }
+    else { t = chooseTopic(); p = t.g(); p.s = p.s || p.q; cur = p; }
+    cur.t = t;
+    $("tname").textContent = t.n;
+    $("q").textContent = cur.q; $("q").className = "q" + (t.w ? " word" : "");
+    $("msg").innerHTML = "&nbsp;"; $("msg").style.color = ""; $("heard").innerHTML = "&nbsp;";
+    setInput("");
+    if ($("autoRead").checked) say();
+  }
+  var PRAISE = ["Ügyes!", "Szuper!", "Helyes!", "Nagyszerű!", "Tökéletes!"];
+  function submit() {
+    if (locked || input === "" || !cur) return;
+    locked = true;
+    var good = parseInt(input, 10) === cur.a, p = PROG[cur.t.id] || (PROG[cur.t.id] = { l: [] });
+    p.l.push(good ? 1 : 0); while (p.l.length > 12) p.l.shift();
+    var a = $("ans");
+    if (good) {
+      sess.ok++; stars++; a.className = "ans good"; $("msg").textContent = pickOf(PRAISE); $("msg").style.color = "var(--ok)";
+      nextTimer = setTimeout(nextQ, 1100);
+    } else {
+      sess.no++; a.className = "ans wrong"; $("msg").textContent = "Nem jó. A helyes válasz: " + cur.a; $("msg").style.color = "var(--bad)";
+      retry.push({ p: { q: cur.q, s: cur.s, a: cur.a }, t: cur.t, d: 4 });
+      nextTimer = setTimeout(nextQ, 3200);
+    }
+    save(); stat(); paintChips();
+  }
+
+  // ---------- billentyűzet ----------
+  (function () {
+    var pad = $("pad"), keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "OK"];
+    keys.forEach(function (k) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = k;
+      if (k === "OK") b.className = "ok"; if (k === "⌫") b.className = "del";
+      b.addEventListener("click", function () { press(k); });
+      pad.appendChild(b);
+    });
+  })();
+  function press(k) {
+    if (locked) return;
+    if (k === "OK") { submit(); return; }
+    if (k === "⌫") { setInput(input.slice(0, -1)); return; }
+    if (input.length < 5) setInput(input === "0" ? k : input + k);
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("⌫"); else if (e.key === "Enter") press("OK");
+  });
+  $("skipBtn").addEventListener("click", function () { nextQ(); });
+
+  // ---------- felolvasás (böngésző hangja, hiánya esetén internetes) ----------
+  var synth = window.speechSynthesis, curAudio = null, netBad = false, brBad = false;
+  function speakBrowser(text) {
+    return new Promise(function (res) {
+      if (!synth) { res(0); return; }
+      var t0 = Date.now(), done = false, u = new SpeechSynthesisUtterance(text), tm;
+      function fin() { if (!done) { done = true; clearTimeout(tm); res(Date.now() - t0); } }
+      u.lang = "hu-HU"; u.rate = 0.95; u.onend = fin; u.onerror = fin;
+      tm = setTimeout(fin, 8000 + text.length * 120);
+      try { synth.cancel(); synth.speak(u); } catch (e) { fin(); }
+    });
+  }
+  function speakNet(text) {
+    return new Promise(function (res) {
+      var done = false, t0 = Date.now(), a, tm;
+      function fin(v) { if (!done) { done = true; clearTimeout(tm); curAudio = null; res(v); } }
+      tm = setTimeout(function () { try { a.pause(); } catch (e) {} fin(-1); }, 9000 + text.length * 150);
+      try {
+        a = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=hu&q=" + encodeURIComponent(text));
+        curAudio = a; a.onended = function () { fin(Date.now() - t0); }; a.onerror = function () { fin(-1); };
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { fin(-1); });
+      } catch (e) { fin(-1); }
+    });
+  }
+  function speak(text) {
+    var useNet = !netBad && (!synth || !synth.getVoices().length || brBad);
+    if (useNet) return speakNet(text).then(function (ms) { if (ms < 0) { netBad = true; $("diag").textContent = "A felolvasás nem sikerült (internetes hang)."; return speakBrowser(text); } return ms; });
+    return speakBrowser(text).then(function (ms) { if (ms < 250 && !netBad) { brBad = true; return speakNet(text).then(function (m2) { if (m2 < 0) { netBad = true; $("diag").textContent = "A felolvasás nem szólalt meg."; } return m2; }); } return ms; });
+  }
+  function say() { if (cur) speak(cur.s || cur.q); }
+  $("sayBtn").addEventListener("click", say);
+
+  // ---------- hangos válasz ----------
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  function stripAcc(s) { s = String(s || "").toLowerCase(); try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {} return s; }
+  var U = { nulla: 0, egy: 1, ket: 2, ketto: 2, harom: 3, negy: 4, ot: 5, hat: 6, het: 7, nyolc: 8, kilenc: 9 };
+  var TN = { tiz: 10, tizen: 10, husz: 20, huszon: 20, harminc: 30, negyven: 40, otven: 50, hatvan: 60, hetven: 70, nyolcvan: 80, kilencven: 90 };
+  var TK = Object.keys(TN).sort(function (a, b) { return b.length - a.length; });
+  function under100(s) {
+    if (!s) return 0; if (U[s] !== undefined) return U[s];
+    for (var i = 0; i < TK.length; i++) { if (s.indexOf(TK[i]) === 0) { var rest = s.slice(TK[i].length); if (!rest) return TN[TK[i]]; if (U[rest] !== undefined) return TN[TK[i]] + U[rest]; } }
+    return NaN;
+  }
+  function under1000(s) {
+    var i = s.indexOf("szaz");
+    if (i < 0) return under100(s);
+    var h = i === 0 ? 1 : U[s.slice(0, i)]; if (h === undefined) return NaN;
+    return h * 100 + under100(s.slice(i + 4));
+  }
+  function huNum(txt) {
+    var s = stripAcc(txt), m = s.replace(/\s+/g, "").match(/^\d+$/);
+    if (m) return parseInt(m[0], 10);
+    var d = s.match(/\d+/); if (d) return parseInt(d[0], 10);
+    s = s.replace(/[^a-z]/g, ""); if (!s) return NaN;
+    var j = s.indexOf("ezer");
+    if (j >= 0) { var th = j === 0 ? 1 : under1000(s.slice(0, j)); return th * 1000 + under1000(s.slice(j + 4)); }
+    return under1000(s);
+  }
+  function mic() {
+    if (!SR) { $("diag").textContent = "Ez a böngésző nem támogatja a hangfelismerést, használd a számgombokat."; return; }
+    if (locked || !cur) return;
+    var r, done = false, alts = [], err = "";
+    try { r = new SR(); } catch (e) { $("diag").textContent = "A hangfelismerés nem indítható."; return; }
+    rec = r; r.lang = "hu-HU"; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+    $("heard").textContent = "Hallgatlak… mondd a számot";
+    r.onresult = function (ev) { var res = ev.results[ev.results.length - 1], k; for (k = 0; k < res.length; k++) alts.push(res[k].transcript); try { r.stop(); } catch (e) {} };
+    r.onerror = function (ev) { err = ev.error || "error"; };
+    r.onend = function () {
+      if (done) return; done = true; clearTimeout(tm);
+      var n = NaN, i;
+      for (i = 0; i < alts.length && isNaN(n); i++) n = huNum(alts[i]);
+      if (!isNaN(n)) { $("heard").textContent = "Hallottam: " + alts[0] + " → " + n; setInput(String(n)); submit(); }
+      else $("heard").textContent = alts.length ? "Nem értettem: " + alts[0] : "Nem hallottam semmit" + (err ? " (" + err + ")" : "") + ". Próbáld újra, vagy használd a gombokat.";
+    };
+    var tm = setTimeout(function () { try { r.abort(); } catch (e) {} }, 9000);
+    try { r.start(); } catch (e) { $("heard").textContent = "A mikrofon nem indítható."; }
+  }
+  $("micBtn").addEventListener("click", mic);
+
+  $("autoRead").checked = lsGet("sm_read", "1") === "1";
+  $("autoRead").addEventListener("change", function () { lsSet("sm_read", $("autoRead").checked ? "1" : "0"); });
+  paintChips(); stat(); nextQ();
+})();
+</script>
+</body>
+</html>
