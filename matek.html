@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matek gyakorló</title>
 <style>
-  :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --dim: #8b949e; --line: #30363d; --accent: #5ec8e5; --ok: #3fb950; --bad: #f85149; --warn: #e3b341; }
+  :root { --bg: #fff6e0; --card: #ffffff; --fg: #1d2a44; --dim: #5d6b8a; --line: #b9c6e4; --accent: #118ab2; --ok: #06a77d; --bad: #e63946; --warn: #f4a000; --chipon: #d4f1ff; --delbg: #ffe0e3; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px; max-width: 980px; margin-inline: auto; }
+  body { margin: 0; background: var(--bg) linear-gradient(180deg, #d9f0ff 0, #fff6e0 260px); color: var(--fg); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px; max-width: 980px; margin-inline: auto; }
   header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   h1 { margin: 0; font-size: 24px; flex: 1; } h1 small { font-size: 12px; color: var(--dim); font-weight: 400; }
   button, a.btn { font: inherit; font-weight: 700; min-height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
   button.small, a.btn.small { min-height: 44px; font-size: 16px; padding: 0 14px; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #06222b; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .stars { font-size: 20px; color: var(--warn); font-weight: 700; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .chip { min-height: 44px; font-size: 15px; padding: 0 12px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); color: var(--dim); }
-  .chip.on { background: #12323b; border-color: var(--accent); color: var(--fg); }
+  .chip.on { background: var(--chipon); border-color: var(--accent); color: var(--fg); }
   .chip small { color: var(--dim); font-weight: 400; margin-left: 4px; }
   .main { display: grid; grid-template-columns: 1fr minmax(260px, 340px); gap: 12px; align-items: start; }
   @media (max-width: 720px) { .main { grid-template-columns: 1fr; } }
@@ -30,30 +30,74 @@
   .heard { color: var(--dim); font-size: 16px; min-height: 1.3em; }
   .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .pad button { min-height: 80px; font-size: 34px; }
-  .pad .ok { background: var(--ok); border-color: var(--ok); color: #04210c; }
-  .pad .del { background: #3a1d1b; }
+  .pad .ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .pad .del { background: var(--delbg); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .row > button { flex: 1 1 140px; }
   .stat { color: var(--dim); font-size: 15px; margin-top: 10px; }
   label { color: var(--dim); font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
+  .pgbox { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; text-align: left; padding: 12px; margin-bottom: 10px; }
+  .seg { display: flex; gap: 0; } .segb { border-radius: 0; min-height: 48px; font-size: 16px; } .seg .segb:first-child { border-radius: 12px 0 0 12px; } .seg .segb:last-child { border-radius: 0 12px 12px 0; }
+  .segb.on { background: var(--chipon); border-color: var(--accent); color: var(--fg); }
+  #pg { font: inherit; font-size: 22px; font-weight: 700; min-height: 48px; width: 11em; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 12px; }
+  #freeBtn { min-height: 48px; font-size: 15px; } #freeBtn.on { border-color: var(--accent); color: var(--accent); }
+  #pgGo { min-height: 48px; }
+  .pginfo { flex: 1 1 100%; color: var(--dim); font-size: 15px; }
+  .opts { display: grid; gap: 8px; } .opts button { min-height: 80px; font-size: 28px; }
+  .negk { width: 100%; margin-top: 8px; min-height: 60px; font-size: 22px; background: var(--chipon); border-color: var(--accent); }
+  header h1 { background: linear-gradient(90deg, #ef476f, #f78c3a, #f4a000, #06a77d, #118ab2, #9b5de5); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 28px; }
+  header h1 small { -webkit-text-fill-color: var(--dim); }
+  button, a.btn { border-width: 2px; box-shadow: 0 3px 0 rgba(29,42,68,.18); }
+  .card { border: 3px solid #ffd166; box-shadow: 0 4px 0 rgba(29,42,68,.12); position: relative; }
+  .owl { position: absolute; right: 12px; top: 8px; font-size: 34px; }
+  .q { color: #073b4c; }
+  .pad button { background: #fff; border-color: #118ab2; color: #073b4c; }
+  .pad .ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .opts button { background: #fff; border-color: #9b5de5; color: #073b4c; }
+  .pad button:nth-child(3n+1):not(.ok):not(.del) { border-color: #ef476f; } .pad button:nth-child(3n+2):not(.ok):not(.del) { border-color: #f4a000; }
+  .chip { border-width: 2px; } .chip.on { border-color: #118ab2; }
+  .vis { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 12px; }
+  .vis.col { flex-direction: column; gap: 4px; }
+  .row { display: flex; gap: 4px; }
+  .grp { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border: 2px dashed #b9c6e4; border-radius: 12px; max-width: 250px; justify-content: center; background: #fbfdff; }
+  .it { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid rgba(0,0,0,.18); }
+  .it.sq { border-radius: 5px; } .it.star { border-radius: 0; border: 0; clip-path: polygon(50% 0, 62% 35%, 98% 35%, 69% 57%, 80% 91%, 50% 70%, 20% 91%, 31% 57%, 2% 35%, 38% 35%); }
+  .it.x { opacity: .22; }
+  .plus { font-size: 34px; font-weight: 800; color: #ef476f; } .cap { font-size: 24px; font-weight: 800; color: #073b4c; }
+  .blk { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; justify-content: center; max-width: 300px; }
+  .b100 { width: 52px; height: 52px; background: #ffd166; border: 2px solid #c98a00; border-radius: 4px; background-image: linear-gradient(#c98a00 1px, transparent 1px), linear-gradient(90deg, #c98a00 1px, transparent 1px); background-size: 5.2px 5.2px; }
+  .b10 { width: 12px; height: 52px; background: #06d6a0; border: 2px solid #049b73; border-radius: 3px; background-image: linear-gradient(#049b73 1px, transparent 1px); background-size: 100% 5.2px; }
+  .b1w { display: inline-flex; flex-wrap: wrap; width: 46px; gap: 3px; } .b1 { width: 12px; height: 12px; background: #ef476f; border: 2px solid #b5253f; border-radius: 3px; }
+  .coin { display: inline-flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #073b4c; border: 3px solid rgba(0,0,0,.25); }
+  .coin.silver { background: #dfe6ee; } .coin.gold { background: #ffd166; }
+  .cf { position: fixed; top: -12px; width: 10px; height: 16px; border-radius: 2px; z-index: 50; pointer-events: none; animation: fall 1.3s ease-in forwards; }
+  @keyframes fall { to { top: 105vh; opacity: .3; } }
   input[type=checkbox] { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Matek gyakorló <small>v1.0 · 3. osztály</small></h1>
+  <h1>Matek gyakorló <small>v2.1 · 3. osztály</small></h1>
   <span class="stars" id="stars">★ 0</span>
   <a class="btn small" href="szokerdezo.html">Szókérdező</a>
-  <a class="btn small" href="index.html">Műszerfal</a>
+  <button type="button" class="small" id="closeBtn">✕ Bezár</button>
 </header>
 
+<div class="card pgbox">
+  <div class="seg" id="seg"><button type="button" data-s="t">Tankönyv</button><button type="button" data-s="m">Munkafüzet</button></div>
+  <input id="pg" type="text" inputmode="numeric" autocomplete="off" placeholder="oldal: 70 vagy 60-65">
+  <button type="button" id="pgGo" class="primary">Indít</button>
+  <button type="button" id="freeBtn">Szabad gyakorlás</button>
+  <div class="pginfo" id="pginfo"></div>
+</div>
 <div class="chips" id="chips"></div>
 
 <div class="main">
   <div>
     <div class="card">
-      <div class="tname" id="tname">&nbsp;</div>
+      <div class="owl">🦉</div><div class="tname" id="tname">&nbsp;</div>
       <div class="q" id="q">–</div>
+      <div id="vis"></div>
       <div class="ans" id="ans">?</div>
       <div class="msg" id="msg">&nbsp;</div>
       <div class="heard" id="heard">&nbsp;</div>
@@ -67,7 +111,11 @@
     <div class="stat" id="stat"></div>
     <div class="stat" id="diag"></div>
   </div>
-  <div class="pad" id="pad"></div>
+  <div>
+    <div class="pad" id="pad"></div>
+    <div class="opts" id="opts" style="display:none"></div>
+    <button type="button" id="negKey" class="negk" style="display:none">± mínusz jel</button>
+  </div>
 </div>
 
 <script>
@@ -81,6 +129,155 @@
   function tens(n) { return Math.round(n / 10) * 10; }
 
   // ---------- feladattípusok (3. osztály) ----------
+  // ---------- ábrák ----------
+  var COL = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#9b5de5", "#f78c3a"];
+  function items(n, cls, c, extra) { var s = "", i; for (i = 0; i < n; i++) s += '<i class="it ' + cls + (extra && i >= extra ? " x" : "") + '" style="--c:' + c + '"></i>'; return s; }
+  function box(n, cls, c) { return '<span class="grp">' + items(n, cls, c) + "</span>"; }
+  function blocks(n) {
+    var h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, u = n % 10, s = "", i;
+    for (i = 0; i < h; i++) s += '<span class="b100"></span>';
+    for (i = 0; i < t; i++) s += '<span class="b10"></span>';
+    s += '<span class="b1w">'; for (i = 0; i < u; i++) s += '<span class="b1"></span>'; s += "</span>";
+    return '<div class="blk">' + s + "</div>";
+  }
+  function pie(n, a, b, size) {
+    size = size || 84; var r = size / 2 - 3, cx = size / 2, cy = size / 2, s = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '">', i, a0, a1, x0, y0, x1, y1, fill;
+    if (n === 1) return s + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#fff" stroke="#555" stroke-width="2"/></svg>';
+    for (i = 0; i < n; i++) {
+      a0 = -Math.PI / 2 + 2 * Math.PI * i / n; a1 = -Math.PI / 2 + 2 * Math.PI * (i + 1) / n;
+      x0 = cx + r * Math.cos(a0); y0 = cy + r * Math.sin(a0); x1 = cx + r * Math.cos(a1); y1 = cy + r * Math.sin(a1);
+      fill = i < a ? "#ef476f" : (i < a + b ? "#ffd166" : "#fff");
+      s += '<path d="M' + cx + " " + cy + " L" + x0.toFixed(1) + " " + y0.toFixed(1) + " A" + r + " " + r + " 0 0 1 " + x1.toFixed(1) + " " + y1.toFixed(1) + ' Z" fill="' + fill + '" stroke="#555" stroke-width="2"/>';
+    }
+    return s + "</svg>";
+  }
+  function clock(h, m, size) {
+    size = size || 110; var c = size / 2, r = c - 4, s = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '"><circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="#fff" stroke="#118ab2" stroke-width="4"/>', i, a, ha, ma;
+    for (i = 1; i <= 12; i++) { a = i * Math.PI / 6; s += '<text x="' + (c + (r - 13) * Math.sin(a)).toFixed(1) + '" y="' + (c - (r - 13) * Math.cos(a) + 4).toFixed(1) + '" font-size="12" font-weight="700" text-anchor="middle" fill="#333">' + i + "</text>"; }
+    ha = ((h % 12) + m / 60) * Math.PI / 6; ma = m * Math.PI / 30;
+    s += '<line x1="' + c + '" y1="' + c + '" x2="' + (c + r * 0.5 * Math.sin(ha)).toFixed(1) + '" y2="' + (c - r * 0.5 * Math.cos(ha)).toFixed(1) + '" stroke="#ef476f" stroke-width="5" stroke-linecap="round"/>';
+    s += '<line x1="' + c + '" y1="' + c + '" x2="' + (c + r * 0.75 * Math.sin(ma)).toFixed(1) + '" y2="' + (c - r * 0.75 * Math.cos(ma)).toFixed(1) + '" stroke="#073b4c" stroke-width="3" stroke-linecap="round"/><circle cx="' + c + '" cy="' + c + '" r="4" fill="#073b4c"/></svg>';
+    return s;
+  }
+  function coin(v) { return '<span class="coin ' + (v >= 100 ? "gold" : "silver") + '">' + v + "</span>"; }
+  function poly(pts, labels, w, h) {
+    var s = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '"><polygon points="' + pts + '" fill="#d8f3ff" stroke="#118ab2" stroke-width="4" stroke-linejoin="round"/>';
+    (labels || []).forEach(function (l) { s += '<text x="' + l[0] + '" y="' + l[1] + '" font-size="16" font-weight="800" text-anchor="middle" fill="#ef476f">' + l[2] + "</text>"; });
+    return s + "</svg>";
+  }
+  function thermo(v) {
+    var top = 10, bot = 150, mn = -12, mx = 12, y = function (t) { return bot - (t - mn) / (mx - mn) * (bot - top); }, s = '<svg width="120" height="170" viewBox="0 0 120 170"><rect x="40" y="6" width="22" height="150" rx="11" fill="#fff" stroke="#555" stroke-width="3"/><rect x="46" y="' + y(v).toFixed(1) + '" width="10" height="' + (156 - y(v)).toFixed(1) + '" fill="#ef476f"/><circle cx="51" cy="158" r="10" fill="#ef476f"/>', t;
+    for (t = -10; t <= 10; t += 5) s += '<line x1="64" y1="' + y(t).toFixed(1) + '" x2="74" y2="' + y(t).toFixed(1) + '" stroke="#555" stroke-width="2"/><text x="78" y="' + (y(t) + 4).toFixed(1) + '" font-size="12" fill="#333">' + (t < 0 ? "−" + (-t) : t) + "</text>";
+    return s + "</svg>";
+  }
+  function numline(v) {
+    var s = '<svg width="320" height="58" viewBox="0 0 320 58"><line x1="8" y1="30" x2="312" y2="30" stroke="#555" stroke-width="3"/>', t, x;
+    for (t = -10; t <= 10; t++) { x = 160 + t * 14; s += '<line x1="' + x + '" y1="' + (t % 5 ? 25 : 20) + '" x2="' + x + '" y2="' + (t % 5 ? 35 : 40) + '" stroke="#555" stroke-width="2"/>'; if (t % 5 === 0) s += '<text x="' + x + '" y="55" font-size="12" font-weight="700" text-anchor="middle" fill="#333">' + (t < 0 ? "−" + (-t) : t) + "</text>"; }
+    if (v !== null && v >= -10 && v <= 10) s += '<circle cx="' + (160 + v * 14) + '" cy="30" r="8" fill="#ef476f"/>';
+    return s + "</svg>";
+  }
+  var FR = { fele: 2, harmada: 3, negyede: 4, "ötöde": 5, hatoda: 6, nyolcada: 8, tizede: 10, "fél": 2, harmad: 3, negyed: 4, "ötöd": 5, hatod: 6, nyolcad: 8, tized: 10 };
+  var NOUN = { "ceruza": ["#ffd166", ""], alma: ["#ef476f", ""], matrica: ["#f78c3a", "star"], "golyó": ["#118ab2", ""], "könyv": ["#9b5de5", "sq"], cukorka: ["#06d6a0", "star"], "pohár": ["#6ec6ff", "sq"] };
+  function nounOf(q) { var k; for (k in NOUN) if (q.indexOf(k) >= 0) return NOUN[k]; if (q.indexOf("matric") >= 0) return NOUN.matrica; return ["#118ab2", ""]; }
+  function visFor(id, q) {
+    var m, n, a, b, s, nn, c;
+    if (id === "mul" || id === "muldiv" || id === "mbig" || id === "wmul") {
+      m = q.match(/^(\d+) · (\d+) = \?$/); if (!m) { m = q.match(/^(\d+) : (\d+) = \?$/); if (m && +m[1] <= 60) return '<div class="vis">' + box(+m[1], "", COL[3]) + "</div>"; return null; }
+      a = +m[1]; b = +m[2]; if (a === 0 || b === 0 || a * b > 60) return null; if (a > 10 && b <= 10) { var t = a; a = b; b = t; } if (a > 12) return null;
+      s = ""; for (n = 0; n < b; n++) s += box(a, n % 2 ? "star" : "", COL[n % 6]); return '<div class="vis">' + s + "</div>";
+    }
+    if (id === "mround") {
+      m = q.match(/^(\d+) · (\d+) = \?$/); if (m && +m[1] % 100 && +m[1] <= 90) { s = ""; for (n = 0; n < +m[2]; n++) s += '<span class="grp">' + new Array(+m[1] / 10 + 1).join('<span class="b10"></span>') + "</span>"; return '<div class="vis">' + s + "</div>"; }
+      return null;
+    }
+    if (id === "div") { m = q.match(/^(\d+) : (\d+) = \?$/); if (m && +m[1] <= 60) return '<div class="vis">' + box(+m[1], "", COL[3]) + "</div>"; return null; }
+    if (id === "rem") { m = q.match(/(\d+) : (\d+)$/); if (m && +m[1] <= 60) return '<div class="vis">' + box(+m[1], "", COL[2]) + "</div>"; return null; }
+    if (id === "word") {
+      nn = nounOf(q); c = nn[0]; m = q.match(/\d+/g); if (!m) return null; a = +m[0]; b = m.length > 1 ? +m[1] : 0; var cl = nn[1];
+      if (q.indexOf("forint") >= 0 || q.indexOf("matrica") >= 0 && q.indexOf("gyűjtött") >= 0) return null;
+      if (q.indexOf("összesen") >= 0 && a + b <= 60) return '<div class="vis">' + box(a, cl, c) + '<span class="plus">+</span>' + box(b, cl, COL[3]) + "</div>";
+      if (q.indexOf("maradt") >= 0 && a <= 60) return '<div class="vis">' + '<span class="grp">' + items(a, cl, c, a - b) + "</span></div>";
+      if (q.indexOf("sor van") >= 0 && a * b <= 60) { s = ""; for (n = 0; n < a; n++) s += '<span class="row">' + items(b, "", COL[2]) + "</span>"; return '<div class="vis col">' + s + "</div>"; }
+      if (q.indexOf("dobozban") >= 0 && q.indexOf("hány") >= 0 && a * b <= 60 && q.indexOf("másikban") < 0) { s = ""; for (n = 0; n < b; n++) s += box(a, cl, COL[n % 6]); return '<div class="vis">' + s + "</div>"; }
+      if (q.indexOf("kupacba") >= 0 && a <= 60) return '<div class="vis">' + box(a, cl, c) + "</div>";
+      return null;
+    }
+    if (id === "frac") {
+      m = q.match(/^(\d+) (\S+) = \?$/); if (m && FR[m[2]]) return '<div class="vis">' + pie(FR[m[2]], 1, 0) + '<span class="cap">az egész: ' + m[1] + "</span></div>";
+      m = q.match(/^Egy szám (\S+) (\d+)\./); if (m && FR[m[1]]) return '<div class="vis">' + pie(FR[m[1]], 1, 0) + '<span class="cap">= ' + m[2] + "</span></div>";
+      m = q.match(/^Hány (\S+) van (\d+) egészben/); if (m && FR[m[1]]) { s = ""; for (n = 0; n < +m[2]; n++) s += pie(FR[m[1]], 0, 0, 74); return '<div class="vis">' + s + "</div>"; }
+      m = q.match(/^(\d+) (\S+) \+ (\d+) /); if (m && FR[m[2]]) return '<div class="vis">' + pie(FR[m[2]], +m[1], +m[3]) + "</div>";
+      return null;
+    }
+    if (id === "perim") {
+      m = q.match(/^Egy téglalap oldalai (\d+) cm és (\d+) cm/); if (m) return '<div class="vis">' + poly("10,10 190,10 190,90 10,90", [[100, 6, m[1] + " cm"], [100, 108, m[1] + " cm"], [-1, -1, ""], [10, 56, m[2]], [190, 56, m[2]]], 210, 120).replace('<svg ', '<svg style="overflow:visible" ') + "</div>";
+      m = q.match(/^Egy négyzet oldala (\d+) cm/); if (m) return '<div class="vis">' + poly("40,10 130,10 130,100 40,100", [[85, 6, m[1] + " cm"]], 170, 118) + "</div>";
+      m = q.match(/^Egy háromszög oldalai (\d+) cm, (\d+) cm és (\d+) cm/); if (m) return '<div class="vis">' + poly("100,10 190,100 10,100", [[40, 50, m[1]], [160, 50, m[2]], [100, 118, m[3]]], 200, 124) + "</div>";
+      m = q.match(/^Egy négyzet kerülete (\d+) cm/); if (m) return '<div class="vis">' + poly("40,10 130,10 130,100 40,100", [[85, 60, "?"]], 170, 118) + "</div>";
+      m = q.match(/egyik oldala (\d+) cm/); if (m) return '<div class="vis">' + poly("10,10 190,10 190,90 10,90", [[100, 6, m[1] + " cm"], [100, 60, "?"]], 210, 118) + "</div>";
+      return null;
+    }
+    if (id === "tdiff") {
+      m = q.match(/^Hány perc telik el (\d+):(\d+) és (\d+):(\d+) között/); if (m) return '<div class="vis">' + clock(+m[1], +m[2]) + '<span class="plus">→</span>' + clock(+m[3], +m[4]) + "</div>";
+      m = q.match(/^Hány óra telik el (\d+):00 és (\d+):00/); if (m) return '<div class="vis">' + clock(+m[1], 0) + '<span class="plus">→</span>' + clock(+m[2], 0) + "</div>";
+      return null;
+    }
+    if (id === "money") {
+      m = q.match(/^(\d+) db (\d+) Ft-os és (\d+) db (\d+) Ft-os/); if (m) { s = ""; for (n = 0; n < +m[1]; n++) s += coin(+m[2]); s += '<span class="plus">+</span>'; for (n = 0; n < +m[3]; n++) s += coin(+m[4]); return '<div class="vis">' + s + "</div>"; }
+      return null;
+    }
+    if (id === "place") {
+      m = q.match(/^(\d+) tízes (\d+) egyes/); if (m) return '<div class="vis">' + blocks(+m[1] * 10 + +m[2]) + "</div>";
+      m = q.match(/^(\d+) százas (\d+) tízes (\d+) egyes/); if (m) return '<div class="vis">' + blocks(+m[1] * 100 + +m[2] * 10 + +m[3]) + "</div>";
+      m = q.match(/\? (\d+)$/) || q.match(/^A (\d+) számban/); if (m) return '<div class="vis">' + blocks(+m[1]) + "</div>";
+      return null;
+    }
+    if (id === "cmp") {
+      m = q.match(/^Melyik jel illik ide\?\s+(\d+) □ (\d+)$/); if (m && +m[1] < 100 && +m[2] < 100) return '<div class="vis">' + blocks(+m[1]) + '<span class="plus">?</span>' + blocks(+m[2]) + "</div>";
+      return null;
+    }
+    if (id === "neg") {
+      m = q.match(/^Reggel (−?\d+) °C/); if (m) return '<div class="vis">' + thermo(+m[1].replace("−", "-")) + "</div>";
+      m = q.match(/^A számegyenesen (−?\d+)-nél/); if (m) return '<div class="vis">' + numline(+m[1].replace("−", "-")) + "</div>";
+      m = q.match(/^(−\d+) \+ (\d+)/); if (m) return '<div class="vis">' + numline(+m[1].replace("−", "-")) + "</div>";
+      return '<div class="vis">' + numline(null) + "</div>";
+    }
+    if (id === "shape") {
+      if (/kocká|téglatest/.test(q)) return '<div class="vis"><svg width="150" height="120" viewBox="0 0 150 120"><polygon points="20,40 90,40 90,110 20,110" fill="#ffd166" stroke="#333" stroke-width="3"/><polygon points="20,40 50,12 120,12 90,40" fill="#06d6a0" stroke="#333" stroke-width="3"/><polygon points="90,40 120,12 120,82 90,110" fill="#118ab2" stroke="#333" stroke-width="3"/></svg></div>';
+      if (/háromszög/.test(q)) return '<div class="vis">' + poly("100,10 190,100 10,100", [], 200, 112) + "</div>";
+      if (/ötszög/.test(q)) return '<div class="vis">' + poly("100,8 190,70 156,108 44,108 10,70", [], 200, 116) + "</div>";
+      if (/hatszög/.test(q)) return '<div class="vis">' + poly("50,10 150,10 190,60 150,110 50,110 10,60", [], 200, 120) + "</div>";
+      if (/négyzet/.test(q)) return '<div class="vis">' + poly("50,10 140,10 140,100 50,100", [], 190, 110) + "</div>";
+      if (/téglalap/.test(q)) return '<div class="vis">' + poly("10,20 190,20 190,90 10,90", [], 200, 110) + "</div>";
+      return null;
+    }
+    if (id === "cal") {
+      m = q.match(/(\d+) hétben/); if (m) { s = ""; for (n = 0; n < +m[1]; n++) s += box(7, "sq", COL[n % 6]); return '<div class="vis">' + s + "</div>"; }
+      return null;
+    }
+    return null;
+  }
+  var CF = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#9b5de5", "#f78c3a"];
+  function confetti() {
+    var i, s, d = document.body;
+    for (i = 0; i < 22; i++) { s = document.createElement("i"); s.className = "cf"; s.style.left = (10 + Math.random() * 80) + "vw"; s.style.background = CF[i % 6]; s.style.animationDelay = (Math.random() * 0.25) + "s"; s.style.transform = "rotate(" + ri(0, 90) + "deg)"; d.appendChild(s); (function (x) { setTimeout(function () { if (x.parentNode) x.parentNode.removeChild(x); }, 1500); })(s); }
+  }
+
+  // ---------- segédek ----------
+  var HU_U = ["", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc"], HU_P = ["", "tizen", "huszon", "harminc", "negyven", "ötven", "hatvan", "hetven", "nyolcvan", "kilencven"], HU_T = ["", "tíz", "húsz", "harminc", "negyven", "ötven", "hatvan", "hetven", "nyolcvan", "kilencven"];
+  function hu99(n) { var t = Math.floor(n / 10), u = n % 10; if (t === 0) return HU_U[u]; if (u === 0) return HU_T[t]; return HU_P[t] + HU_U[u]; }
+  function huW(n) { if (n === 0) return "nulla"; if (n >= 1000) return "ezer"; var h = Math.floor(n / 100), s = ""; if (h === 1) s = "száz"; else if (h > 1) s = (h === 2 ? "két" : HU_U[h]) + "száz"; return s + hu99(n % 100); }
+  function sg(n) { return n < 0 ? "−" + (-n) : String(n); }
+  function spN(n) { return n < 0 ? "mínusz " + (-n) : String(n); }
+  function z2(n) { return n < 10 ? "0" + n : String(n); }
+  function toRoman(n) { var R = [[100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]], s = "", i; for (i = 0; i < R.length; i++) while (n >= R[i][0]) { s += R[i][1]; n -= R[i][0]; } return s; }
+  function shuffle(a) { var i, j, t; a = a.slice(); for (i = a.length - 1; i > 0; i--) { j = ri(0, i); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var UNITS = {
+    len: [["m", "cm", 100], ["dm", "cm", 10], ["cm", "mm", 10], ["m", "dm", 10], ["km", "m", 1000]],
+    vol: [["l", "dl", 10], ["dl", "cl", 10], ["l", "cl", 100], ["cl", "ml", 10], ["l", "ml", 1000]],
+    wt: [["t", "kg", 1000], ["kg", "dkg", 100], ["kg", "g", 1000], ["dkg", "g", 10]]
+  };
+
   var TOP = [
     { id: "add100", n: "Összeadás 100-ig", g: function () { var a = ri(11, 89), b = ri(6, 100 - a); return { q: a + " + " + b + " = ?", s: a + " plusz " + b + ". Mennyi?", a: a + b }; } },
     { id: "sub100", n: "Kivonás 100-ig", g: function () { var a = ri(21, 99), b = ri(6, a - 1); return { q: a + " − " + b + " = ?", s: a + " mínusz " + b + ". Mennyi?", a: a - b }; } },
@@ -88,7 +285,12 @@
     { id: "sub1000", n: "Kivonás 1000-ig", g: function () { var a = ri(210, 1000), b = ri(20, a - 10); if (Math.random() < 0.5) { a = tens(a); b = Math.min(a - 10, Math.max(10, tens(b))); } return { q: a + " − " + b + " = ?", s: a + " mínusz " + b + ". Mennyi?", a: a - b }; } },
     { id: "mul", n: "Szorzótábla", g: function () { var a = ri(2, 10), b = ri(2, 10); return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b }; } },
     { id: "div", n: "Osztás", g: function () { var b = ri(2, 10), c = ri(2, 10); return { q: b * c + " : " + b + " = ?", s: b * c + " osztva " + b + ". Mennyi?", a: c }; } },
-    { id: "rem", n: "Maradékos osztás", g: function () { var d = ri(2, 9), k = ri(2, 9), r = ri(1, d - 1), a = d * k + r; return { q: "Mennyi a maradék? " + a + " : " + d, s: "Mennyi a maradék, ha " + a + "-t elosztjuk " + d + "-vel?", a: r }; } },
+    { id: "rem", n: "Maradékos osztás", g: function (P) {
+        P = P || {}; var D = P.d || [2, 3, 4, 5, 6, 7, 8, 9], d = pickOf(D), k = ri(2, Math.max(2, Math.min(Math.floor(99 / d), d <= 5 ? 14 : 9))), r = ri(1, d - 1), a = d * k + r, t = ri(0, 4);
+        if (t === 3) return { q: "Mennyi a hányados (maradék nélkül)? " + a + " : " + d, s: "Hányszor van meg a " + d + " a " + a + "-ban, maradék nélkül?", a: k };
+        if (t === 4) return { q: d + " · □ + " + r + " = " + a, s: d + " szorozva melyik számmal, plusz " + r + ", egyenlő " + a + "?", a: k };
+        return { q: "Mennyi a maradék? " + a + " : " + d, s: "Mennyi a maradék, ha " + a + "-t elosztjuk " + d + "-vel?", a: r };
+      } },
     { id: "miss", n: "Hiányzó szám", g: function () {
         var t = ri(0, 4), a, b, c;
         if (t === 0) { b = ri(10, 60); c = ri(b + 5, 99); return { q: "□ + " + b + " = " + c, s: "Melyik számhoz adunk " + b + "-t, hogy " + c + " legyen?", a: c - b }; }
@@ -103,15 +305,16 @@
         while (n % 10 === 0) n = ri(11, 99);
         return { q: "Kerekítsd tízesekre: " + n, s: "Kerekítsd tízesekre: " + n, a: tens(n) };
       } },
-    { id: "neigh", n: "Számszomszédok", g: function () {
-        var n = ri(20, 998), t = ri(0, 2);
+    { id: "neigh", n: "Számszomszédok", g: function (P) {
+        var n = ri(20, ((P && P.max) || 1000) - 2), t = ri(0, 2);
         if (t === 0) return { q: "Melyik szám következik " + n + " után?", s: "Melyik szám következik " + n + " után?", a: n + 1 };
         if (t === 1) return { q: "Melyik szám van " + n + " előtt?", s: "Melyik szám van " + n + " előtt?", a: n - 1 };
         return { q: "Melyik szám van " + n + " és " + (n + 2) + " között?", s: "Melyik szám van " + n + " és " + (n + 2) + " között?", a: n + 1 };
       } },
-    { id: "unit", n: "Mértékegységek", g: function () {
-        var F = [["m", "cm", 100], ["dm", "cm", 10], ["cm", "mm", 10], ["m", "dm", 10], ["km", "m", 1000], ["kg", "dkg", 100], ["kg", "g", 1000], ["dkg", "g", 10], ["l", "dl", 10]], f = pickOf(F), k = ri(1, 9);
-        if (Math.random() < 0.65) return { q: k + " " + f[0] + " = ? " + f[1], s: k + " " + f[0] + " hány " + f[1] + "?", a: k * f[2] };
+    { id: "unit", n: "Mértékegységek", g: function (P) {
+        P = P || {}; var all = [].concat(UNITS.len, UNITS.vol, UNITS.wt), F = P.set ? UNITS[P.set] : all, f = pickOf(F), k = ri(1, 9), r, t = Math.random();
+        if (t < 0.25 && f[2] >= 10) { r = ri(1, f[2] - 1); return { q: k + " " + f[0] + " " + r + " " + f[1] + " = ? " + f[1], s: k + " " + f[0] + " " + r + " " + f[1] + " hány " + f[1] + "?", a: k * f[2] + r }; }
+        if (t < 0.7) return { q: k + " " + f[0] + " = ? " + f[1], s: k + " " + f[0] + " hány " + f[1] + "?", a: k * f[2] };
         return { q: k * f[2] + " " + f[1] + " = ? " + f[0], s: k * f[2] + " " + f[1] + " hány " + f[0] + "?", a: k };
       } },
     { id: "time", n: "Idő", g: function () {
@@ -132,28 +335,272 @@
         if (t === 5) { a = ri(1, 40) * 10; b = ri(1, 40) * 10; return { q: "Egy füzet " + a + " forintba kerül, egy ceruza " + b + " forintba. Mennyibe kerül a kettő együtt (forintban)?", a: a + b }; }
         if (t === 6) { a = ri(10, 90) * 10; b = ri(1, a / 10 - 1) * 10; return { q: "Egy gyereknek " + a + " forintja van. " + b + " forintot elkölt. Hány forintja marad?", a: a - b }; }
         a = ri(3, 9); b = ri(3, 9); return { q: "Egy asztalon " + a + " sor van, minden sorban " + b + " pohár áll. Hány pohár van az asztalon?", a: a * b };
+      } },
+    { id: "cmp", n: "Összehasonlítás", g: function (P) {
+        P = P || {}; var mx = P.max || 1000, a, b, c, t = ri(0, 2), d;
+        if (t === 2) { a = ri(5, Math.floor(mx / 2)); b = ri(5, Math.floor(mx / 2)); c = ri(10, mx); d = a + b === c ? "=" : (a + b < c ? "<" : ">"); return { q: "Melyik jel illik ide?  " + a + " + " + b + " □ " + c, s: a + " plusz " + b + ", kisebb, egyenlő vagy nagyobb mint " + c + "?", o: ["<", "=", ">"], a: d }; }
+        a = ri(10, mx - 1); b = Math.random() < 0.15 ? a : ri(10, mx - 1);
+        if (t === 1 && mx >= 100 && a !== b) { b = a + (Math.random() < 0.5 ? 1 : -1) * ri(1, 9); if (b < 1) b = a + 3; }
+        d = a === b ? "=" : (a < b ? "<" : ">");
+        return { q: "Melyik jel illik ide?  " + a + " □ " + b, s: a + ", kisebb, egyenlő vagy nagyobb mint " + b + "?", o: ["<", "=", ">"], a: d };
+      } },
+    { id: "oddeven", n: "Páros / páratlan", g: function () { var n = ri(11, 99); return { q: "Páros vagy páratlan szám a " + n + "?", s: n + " páros vagy páratlan szám?", o: ["páros", "páratlan"], a: n % 2 ? "páratlan" : "páros" }; } },
+    { id: "numw", n: "Számok betűvel", g: function (P) {
+        P = P || {}; var n = (P.max || 99) > 99 && Math.random() < 0.6 ? ri(101, 999) : ri(11, 99);
+        if (n > 100 && n % 100 === 0) n += ri(1, 99);
+        return { q: "Írd le számjegyekkel: " + huW(n), s: huW(n), a: n };
+      } },
+    { id: "place", n: "Helyi érték", g: function (P) {
+        P = P || {}; var d = P.d || ri(2, 3), n = d === 2 ? ri(11, 99) : ri(101, 999), h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, u = n % 10, k = ri(0, 2);
+        if (k === 0) { var w = ri(0, d - 1), nm = ["egyesek", "tízesek", "százasok"][w], dig = [u, t, h][w]; return { q: "Melyik számjegy áll a(z) " + nm + " helyén? " + n, s: "Melyik számjegy áll a " + nm + " helyén a " + n + " számban?", a: dig }; }
+        if (k === 1) { return d === 2 ? { q: t + " tízes " + u + " egyes = ?", s: t + " tízes " + u + " egyes. Melyik szám?", a: n } : { q: h + " százas " + t + " tízes " + u + " egyes = ?", s: h + " százas " + t + " tízes " + u + " egyes. Melyik szám?", a: n }; }
+        var w2 = ri(0, d - 1), val = [u, t * 10, h * 100][w2], dg = [u, t, h][w2]; if (dg === 0) { w2 = d - 1; dg = [u, t, h][w2]; val = [u, t * 10, h * 100][w2]; }
+        return { q: "A " + n + " számban mennyi a " + dg + " számjegy valódi értéke?", s: "A " + n + " számban mennyi a " + dg + " számjegy valódi értéke?", a: val };
+      } },
+    { id: "money", n: "Pénz", g: function () {
+        var t = ri(0, 3), C = [5, 10, 20, 50, 100, 200], a1, a2, k1, k2, P, c;
+        if (t === 0) { do { a1 = pickOf(C); a2 = pickOf(C); k1 = ri(1, 5); k2 = ri(1, 5); } while (a1 === a2 || k1 * a1 + k2 * a2 > 1000); return { q: k1 + " db " + a1 + " Ft-os és " + k2 + " db " + a2 + " Ft-os érme együtt hány forint?", a: k1 * a1 + k2 * a2 }; }
+        if (t === 1) { P = pickOf([200, 500, 1000, 2000]); c = ri(1, P / 10 - 1) * 10; return { q: P + " forinttal fizetsz, a vásárlás " + c + " forint. Mennyi a visszajáró (forint)?", a: P - c }; }
+        if (t === 2) { a1 = ri(2, 60) * 10; a2 = ri(2, 60) * 10; return { q: "Egy füzet " + a1 + " forint, egy radír " + a2 + " forint. Mennyibe kerül a kettő együtt (forint)?", a: a1 + a2 }; }
+        P = ri(2, 40) * 10; return { q: "Hány db 10 forintos érme ér ki " + P + " forintot?", a: P / 10 };
+      } },
+    { id: "exch", n: "Pénzváltás", g: function () { var p = pickOf([[100, 10], [100, 20], [100, 50], [200, 50], [200, 20], [200, 100], [500, 100], [500, 50], [1000, 100], [1000, 200], [1000, 500]]); return { q: "Hány darab " + p[1] + " forintos kell egy " + p[0] + " forintoshoz?", s: "Hány darab " + p[1] + " forintos kell egy " + p[0] + " forintoshoz?", a: p[0] / p[1] }; } },
+    { id: "seq", n: "Számsorozat", g: function () {
+        var t = ri(0, 3), st, d, arr = [], i, hole, a;
+        if (t === 3) { st = ri(1, 6); for (i = 0; i < 5; i++) arr.push(st * Math.pow(2, i)); }
+        else { d = ri(2, 25); if (t === 2) d = -d; st = t === 2 ? ri(-d * 5 + 3, -d * 5 + 60) : ri(1, 60); for (i = 0; i < 5; i++) arr.push(st + d * i); }
+        if (Math.random() < 0.5) { a = arr[4]; arr[4] = "?"; } else { hole = ri(1, 3); a = arr[hole]; arr[hole] = "□"; }
+        return { q: arr.join(",  "), s: "Folytasd a számsort, vagy keresd meg a hiányzó számot: " + arr.join(", ").replace("?", "kérdőjel").replace("□", "négyzet"), a: a };
+      } },
+    { id: "order", n: "Műveleti sorrend", g: function () {
+        var f = ri(0, 6), a, b, c, k, q, v;
+        if (f === 0) { a = ri(2, 30); b = ri(2, 9); c = ri(2, 9); q = a + " + " + b + " · " + c; v = a + b * c; }
+        else if (f === 1) { a = ri(2, 20); b = ri(2, 20); c = ri(2, 9); q = "(" + a + " + " + b + ") · " + c; v = (a + b) * c; }
+        else if (f === 2) { a = ri(2, 9); b = ri(2, 9); c = ri(1, a * b - 1); q = a + " · " + b + " − " + c; v = a * b - c; }
+        else if (f === 3) { b = ri(2, 9); c = ri(2, 9); a = ri(b * c + 1, b * c + 40); q = a + " − " + b + " · " + c; v = a - b * c; }
+        else if (f === 4) { c = ri(2, 9); k = ri(2, 9); b = ri(1, 30); a = c * k + b; q = "(" + a + " − " + b + ") : " + c; v = k; }
+        else if (f === 5) { c = ri(2, 9); k = ri(2, 9); a = ri(2, 30); q = a + " + " + c * k + " : " + c; v = a + k; }
+        else { a = ri(2, 9); b = ri(5, 20); c = ri(1, b - 1); q = a + " · (" + b + " − " + c + ")"; v = a * (b - c); }
+        return { q: q + " = ?", s: q.replace(/ \+ /g, " plusz ").replace(/ − /g, " mínusz ").replace(/ · /g, " szorozva ").replace(/ : /g, " osztva ").replace(/\(/g, "zárójel nyit ").replace(/\)/g, " zárójel zár") + ". Mennyi?", a: v };
+      } },
+    { id: "wadd", n: "Írásbeli összeadás", g: function (P) {
+        P = P || {}; var m = P.mode || "any", a, b, c1, c2, i;
+        for (i = 0; i < 400; i++) {
+          a = ri(101, 899); b = ri(Math.random() < 0.3 ? 11 : 101, 899); if (a + b > 999) continue;
+          c1 = (a % 10 + b % 10) >= 10; c2 = (Math.floor(a / 10) % 10 + Math.floor(b / 10) % 10 + (c1 ? 1 : 0)) >= 10;
+          if (m === "any" || (m === "none" && !c1 && !c2) || (m === "ones" && c1 && !c2) || (m === "tens" && !c1 && c2) || (m === "more" && c1 && c2)) break;
+        }
+        return { q: a + " + " + b + " = ?", s: a + " plusz " + b + ". Mennyi?", a: a + b };
+      } },
+    { id: "wsub", n: "Írásbeli kivonás", g: function (P) {
+        P = P || {}; var m = P.mode || "any", a, b, b1, b2, i, z;
+        for (i = 0; i < 600; i++) {
+          a = ri(201, 999); if (m === "zero") { a = a - a % 100 + (Math.random() < 0.5 ? 0 : a % 10); if (a < 201) continue; }
+          b = ri(Math.random() < 0.3 ? 11 : 101, a - 1);
+          b1 = a % 10 < b % 10; b2 = Math.floor(a / 10) % 10 - (b1 ? 1 : 0) < Math.floor(b / 10) % 10; z = Math.floor(a / 10) % 10 === 0 || a % 10 === 0;
+          if (m === "any" || (m === "none" && !b1 && !b2) || (m === "ones" && b1 && !b2) || (m === "tens" && !b1 && b2) || (m === "more" && b1 && b2) || (m === "zero" && z && (b1 || b2))) break;
+        }
+        return { q: a + " − " + b + " = ?", s: a + " mínusz " + b + ". Mennyi?", a: a - b };
+      } },
+    { id: "wmul", n: "Írásbeli szorzás", g: function (P) {
+        P = P || {}; var m = P.mode || "any", a, b, p1, c1, c2, i, z;
+        for (i = 0; i < 800; i++) {
+          a = ri(11, Math.random() < 0.35 ? 199 : 99); b = ri(2, 9); if (a * b > 999) continue;
+          p1 = (a % 10) * b; c1 = p1 >= 10; c2 = (Math.floor(a / 10) % 10) * b + Math.floor(p1 / 10) >= 10; z = a % 10 === 0 || Math.floor(a / 10) % 10 === 0;
+          if (m === "any" || (m === "ones" && c1 && !c2) || (m === "tens" && !c1 && c2) || (m === "more" && c1 && c2) || (m === "zero" && z)) break;
+        }
+        return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b };
+      } },
+    { id: "muldiv", n: "Szorzás, osztás (táblák)", hid: true, g: function (P) {
+        P = P || {}; var T = P.t || [2, 3, 4, 5, 6, 7, 8, 9, 10], nz = T.filter(function (v) { return v > 0; }), a, b, d, c, mulOnly = P.m === "mul", divOnly = P.m === "div";
+        if (!divOnly && (mulOnly || Math.random() < 0.5)) { a = pickOf(T); b = ri(T.indexOf(0) >= 0 ? 0 : 1, 10); if (Math.random() < 0.5) { var x = a; a = b; b = x; } return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b }; }
+        d = pickOf(nz); c = ri(T.indexOf(0) >= 0 ? 0 : 1, 10); return { q: d * c + " : " + d + " = ?", s: d * c + " osztva " + d + ". Mennyi?", a: c };
+      } },
+    { id: "mround", n: "Szorzás, osztás tízesekkel, százasokkal", g: function () {
+        var t = ri(0, 3), a, b, c;
+        if (t === 0) { a = ri(2, 9) * 10; b = ri(2, 9); return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b }; }
+        if (t === 1) { a = ri(1, 9) * 100; b = ri(2, 9); if (a * b > 3000) b = 3; return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b }; }
+        if (t === 2) { b = ri(2, 9); c = ri(1, 9); return { q: b * c * 10 + " : " + b + " = ?", s: b * c * 10 + " osztva " + b + ". Mennyi?", a: c * 10 }; }
+        b = ri(2, 9); c = ri(1, Math.floor(9 / b) || 1); a = b * c * 100; if (a > 900) { c = 1; a = b * 100; } return { q: a + " : " + b + " = ?", s: a + " osztva " + b + ". Mennyi?", a: a / b };
+      } },
+    { id: "mbig", n: "Nagyobb számok szorzása", g: function () { var a = ri(12, 99), b = ri(2, 9); if (a * b > 999) a = ri(12, Math.floor(999 / b)); return { q: a + " · " + b + " = ?", s: a + " szorozva " + b + ". Mennyi?", a: a * b }; } },
+    { id: "dbig", n: "Nagyobb számok osztása", g: function () { var b = ri(2, 9), c = ri(11, Math.min(120, Math.floor(999 / b))), a = b * c; return { q: a + " : " + b + " = ?", s: a + " osztva " + b + ". Mennyi?", a: c }; } },
+    { id: "mul10", n: "Szorzás, osztás 10-zel, 100-zal", g: function () {
+        var t = ri(0, 3), x = ri(2, 99), f = Math.random() < 0.5 ? 10 : 100;
+        if (t === 0) return { q: x + " · " + f + " = ?", s: x + " szorozva " + f + ". Mennyi?", a: x * f };
+        if (t === 1) return { q: f + " · " + x + " = ?", s: f + " szorozva " + x + ". Mennyi?", a: x * f };
+        if (t === 2) return { q: x * f + " : " + f + " = ?", s: x * f + " osztva " + f + ". Mennyi?", a: x };
+        return { q: x * 10 + " : 10 = ?", s: x * 10 + " osztva 10. Mennyi?", a: x };
+      } },
+    { id: "perim", n: "Kerület", g: function () {
+        var t = ri(0, 4), a, b, c;
+        if (t === 0) { a = ri(3, 15); b = ri(2, a - 1); return { q: "Egy téglalap oldalai " + a + " cm és " + b + " cm. Mennyi a kerülete (cm)?", a: 2 * (a + b) }; }
+        if (t === 1) { a = ri(2, 20); return { q: "Egy négyzet oldala " + a + " cm. Mennyi a kerülete (cm)?", a: 4 * a }; }
+        if (t === 2) { a = ri(3, 12); b = ri(3, 12); c = ri(3, 12); return { q: "Egy háromszög oldalai " + a + " cm, " + b + " cm és " + c + " cm. Mennyi a kerülete (cm)?", a: a + b + c }; }
+        if (t === 3) { a = ri(3, 25); return { q: "Egy négyzet kerülete " + 4 * a + " cm. Mekkora az oldala (cm)?", a: a }; }
+        a = ri(6, 20); b = ri(2, a - 1); return { q: "Egy téglalap kerülete " + 2 * (a + b) + " cm, az egyik oldala " + a + " cm. Mekkora a másik oldala (cm)?", a: b };
+      } },
+    { id: "neg", n: "Negatív számok", neg: true, g: function () {
+        var t = ri(0, 4), a, b;
+        if (t === 0) { a = ri(-8, 8); b = ri(2, 9); if (Math.random() < 0.5) return { q: "Reggel " + sg(a) + " °C volt. Délre " + b + " fokot melegedett. Hány °C lett?", s: "Reggel " + spN(a) + " fok volt. Délre " + b + " fokot melegedett. Hány fok lett?", a: a + b, neg: true }; return { q: "Reggel " + sg(a) + " °C volt. Estére " + b + " fokot hűlt. Hány °C lett?", s: "Reggel " + spN(a) + " fok volt. Estére " + b + " fokot hűlt. Hány fok lett?", a: a - b, neg: true }; }
+        if (t === 1) { a = ri(-9, -1); b = ri(1, 12); return { q: sg(a) + " + " + b + " = ?", s: spN(a) + " plusz " + b + ". Mennyi?", a: a + b, neg: true }; }
+        if (t === 2) { a = ri(0, 9); b = ri(a + 1, 15); return { q: a + " − " + b + " = ?", s: a + " mínusz " + b + ". Mennyi?", a: a - b, neg: true }; }
+        if (t === 3) { a = ri(-9, -1); b = ri(2, 9); return { q: "A számegyenesen " + sg(a) + "-nél állsz, és " + b + " lépést jobbra lépsz. Hol állsz?", s: "A számegyenesen " + spN(a) + "-nél állsz, és " + b + " lépést jobbra lépsz. Hol állsz?", a: a + b, neg: true }; }
+        a = ri(-9, -1); b = ri(-9, -1); if (a === b) b = a - 1;
+        return { q: "Melyik a kisebb szám: " + sg(a) + " vagy " + sg(b) + "?", s: "Melyik a kisebb szám: " + spN(a) + " vagy " + spN(b) + "?", o: [sg(a), sg(b)], a: sg(Math.min(a, b)) };
+      } },
+    { id: "frac", n: "Törtek", g: function () {
+        var F = [[2, "fele", "fél"], [3, "harmada", "harmad"], [4, "negyede", "negyed"], [5, "ötöde", "ötöd"], [6, "hatoda", "hatod"], [8, "nyolcada", "nyolcad"], [10, "tizede", "tized"]], f = pickOf(F), t = ri(0, 3), k, w, x;
+        if (t === 0) { w = f[0] * ri(2, Math.min(9, Math.floor(100 / f[0]))); return { q: w + " " + f[1] + " = ?", s: w + " " + f[1] + ". Mennyi?", a: w / f[0] }; }
+        if (t === 1) { x = ri(2, 12); return { q: "Egy szám " + f[1] + " " + x + ". Mennyi a szám?", s: "Egy szám " + f[1] + " " + x + ". Mennyi a szám?", a: x * f[0] }; }
+        if (t === 2) { f = pickOf(F.slice(1)); k = ri(1, 3); return { q: "Hány " + f[2] + " van " + k + " egészben?", s: "Hány " + f[2] + " van " + k + " egészben?", a: k * f[0] }; }
+        f = pickOf(F.slice(1)); var a = ri(1, f[0] - 2), b = ri(1, f[0] - 1 - a); return { q: a + " " + f[2] + " + " + b + " " + f[2] + " = ? " + f[2], s: a + " " + f[2] + " meg " + b + " " + f[2] + " hány " + f[2] + "?", a: a + b };
+      } },
+    { id: "roman", n: "Római számok", g: function () {
+        var n = Math.random() < 0.8 ? ri(1, 39) : pickOf([40, 45, 49, 50, 60, 90, 100]), t = ri(0, 1), r = toRoman(n), opts, d, i;
+        if (t === 0) return { q: r + " = ?", s: "Mennyi a római " + r + " szám értéke?", a: n };
+        opts = [r]; d = [n + 1, n - 1, n + 5, n - 5, n + 10, n - 10, n + 4, n * 2]; for (i = 0; i < d.length && opts.length < 4; i++) { if (d[i] > 0 && d[i] <= 100 && opts.indexOf(toRoman(d[i])) < 0) opts.push(toRoman(d[i])); }
+        return { q: "Melyik római szám a(z) " + n + "?", s: "Melyik a római szám, amelyik a " + n + "?", o: shuffle(opts), a: r };
+      } },
+    { id: "cal", n: "Naptár", g: function () {
+        var M = [["január", 31], ["február", 28], ["március", 31], ["április", 30], ["május", 31], ["június", 30], ["július", 31], ["augusztus", 31], ["szeptember", 30], ["október", 31], ["november", 30], ["december", 31]], t = ri(0, 5), m = ri(0, 11), k;
+        if (t === 0) { do { m = ri(0, 11); } while (m === 1); return { q: "Hány napos a(z) " + M[m][0] + " hónap?", a: M[m][1] }; }
+        if (t === 1) return { q: "Hányadik hónap a(z) " + M[m][0] + "?", a: m + 1 };
+        if (t === 2) { k = ri(2, 6); return { q: "Hány nap van " + k + " hétben?", a: k * 7 }; }
+        if (t === 3) { k = ri(2, 8); return { q: "Hány hét van " + k * 7 + " napban?", a: k }; }
+        if (t === 4) return pickOf([{ q: "Hány napos a szökőév?", a: 366 }, { q: "Hány hónapból áll egy év?", a: 12 }, { q: "Hány napos a február szökőévben?", a: 29 }, { q: "Hány napos a február, ha nem szökőév?", a: 28 }, { q: "Hány hónap van fél évben?", a: 6 }]);
+        k = ri(1, 3); var r6 = ri(1, 6); return { q: k + " hét és " + r6 + " nap hány nap?", a: k * 7 + r6 };
+      } },
+    { id: "shape", n: "Alakzatok", g: function () {
+        var F = [["Hány lapja van a kockának?", 6], ["Hány éle van a kockának?", 12], ["Hány csúcsa van a kockának?", 8], ["Hány lapja van a téglatestnek?", 6], ["Hány éle van a téglatestnek?", 12], ["Hány csúcsa van a téglatestnek?", 8], ["Hány oldala van a háromszögnek?", 3], ["Hány oldala van a téglalapnak?", 4], ["Hány oldala van az ötszögnek?", 5], ["Hány oldala van a hatszögnek?", 6], ["Hány derékszöge van a téglalapnak?", 4], ["Hány derékszöge van a négyzetnek?", 4], ["Hány tükörtengelye van a négyzetnek?", 4], ["Hány tükörtengelye van a téglalapnak?", 2], ["Hány csúcsa van a háromszögnek?", 3], ["Hány pár egyenlő oldala van a téglalapnak?", 2]], f = pickOf(F);
+        return { q: f[0], s: f[0], a: f[1] };
+      } },
+    { id: "tdiff", n: "Időtartam", g: function () {
+        var t = ri(0, 1), h, m, d, e;
+        if (t === 0) { h = ri(6, 17); m = ri(0, 11) * 5; d = ri(1, 18) * 5 + (Math.random() < 0.4 ? 60 : 0); e = h * 60 + m + d; return { q: "Hány perc telik el " + h + ":" + z2(m) + " és " + Math.floor(e / 60) + ":" + z2(e % 60) + " között?", s: "Hány perc telik el " + h + " óra " + m + " perc és " + Math.floor(e / 60) + " óra " + (e % 60) + " perc között?", a: d }; }
+        h = ri(6, 12); d = ri(1, 5); return { q: "Hány óra telik el " + h + ":00 és " + (h + d) + ":00 között?", s: "Hány óra telik el " + h + " óra és " + (h + d) + " óra között?", a: d };
       } }
   ];
+  var TOPBY = {}; TOP.forEach(function (t) { TOPBY[t.id] = t; });
+  // Témák: kulcs → név + generátorok (azonosító, paraméter)
+  var TP = {
+    s100: ["Számolás 100-ig", [["add100"], ["sub100"], ["cmp", { max: 100 }]]],
+    n100: ["Számok 100-ig", [["cmp", { max: 100 }], ["numw", { max: 99 }], ["place", { d: 2 }], ["neigh", { max: 100 }], ["oddeven"]]],
+    money: ["Pénz", [["money"]]],
+    as100: ["Összeadás, kivonás 100-ig", [["add100"], ["sub100"], ["miss"]]],
+    w100: ["Szöveges feladatok", [["word"]]],
+    mulI: ["Szorzás", [["muldiv", { m: "mul" }]]],
+    divI: ["Osztás", [["muldiv", { m: "div" }]]],
+    muld: ["Szorzás, osztás", [["muldiv"]]],
+    m2510: ["Szorzás, osztás 2-vel, 5-tel, 10-zel", [["muldiv", { t: [2, 5, 10] }]]],
+    m248: ["Szorzás, osztás 2-vel, 4-gyel, 8-cal", [["muldiv", { t: [2, 4, 8] }]]],
+    m36: ["Szorzás, osztás 3-mal, 6-tal", [["muldiv", { t: [3, 6] }]]],
+    m369: ["Szorzás, osztás 3-mal, 6-tal, 9-cel", [["muldiv", { t: [3, 6, 9] }]]],
+    m9: ["Szorzás, osztás 9-cel", [["muldiv", { t: [9] }]]],
+    m7: ["Szorzás, osztás 7-tel", [["muldiv", { t: [7] }]]],
+    m010: ["0, 1 és 10 a szorzásban", [["muldiv", { t: [0, 1, 10] }]]],
+    ord: ["Műveletvégzés sorrendje, zárójel", [["order"]]],
+    rem: ["Maradékos osztás", [["rem", { d: [2, 3, 4, 5, 6, 7, 8, 9, 10] }]]],
+    rem10: ["Maradékos osztás 10-zel", [["rem", { d: [10] }]]],
+    rem5: ["Maradékos osztás 5-tel", [["rem", { d: [5] }]]],
+    rem24: ["Maradékos osztás 2-vel és 4-gyel", [["rem", { d: [2, 4] }]]],
+    rem8: ["Maradékos osztás 8-cal", [["rem", { d: [8] }]]],
+    rem36: ["Maradékos osztás 3-mal és 6-tal", [["rem", { d: [3, 6] }]]],
+    rem9: ["Maradékos osztás 9-cel", [["rem", { d: [9] }]]],
+    rem7: ["Maradékos osztás 7-tel", [["rem", { d: [7] }]]],
+    remw: ["Maradékos osztás, szöveges feladatok", [["rem", { d: [2, 3, 4, 5, 6, 7, 8, 9, 10] }], ["word"]]],
+    logic: ["Logika, sorozatok, szabályszerűségek", [["seq"], ["oddeven"], ["miss"]]],
+    exch: ["Csoportosítás, beváltás", [["exch"], ["place"]]],
+    n1000: ["Ezerig számolunk", [["cmp", { max: 1000 }], ["numw", { max: 999 }], ["place", { d: 3 }], ["neigh", { max: 998 }]]],
+    place: ["Helyi érték", [["place", { d: 3 }], ["numw", { max: 999 }], ["cmp", { max: 1000 }]]],
+    nline: ["Számegyenes, számszomszédok", [["neigh", { max: 998 }], ["cmp", { max: 1000 }]]],
+    rnd: ["Kerekítések", [["round"]]],
+    len: ["Hosszúság mérése", [["unit", { set: "len" }]]],
+    as1000: ["Összeadás, kivonás 1000-ig", [["add1000"], ["sub1000"]]],
+    w1000: ["Szöveges feladatok", [["word"]]],
+    wa_n: ["Írásbeli összeadás (váltás nélkül)", [["wadd", { mode: "none" }]]],
+    wa_1: ["Írásbeli összeadás (váltás az egyesek helyén)", [["wadd", { mode: "ones" }]]],
+    wa_10: ["Írásbeli összeadás (váltás a tízesek helyén)", [["wadd", { mode: "tens" }]]],
+    wa_m: ["Írásbeli összeadás (váltás több helyen)", [["wadd", { mode: "more" }]]],
+    wa_any: ["Írásbeli összeadás", [["wadd"]]],
+    ws_n: ["Írásbeli kivonás (váltás nélkül)", [["wsub", { mode: "none" }]]],
+    ws_1: ["Írásbeli kivonás (váltás az egyesek helyén)", [["wsub", { mode: "ones" }]]],
+    ws_10: ["Írásbeli kivonás (váltás a tízesek helyén)", [["wsub", { mode: "tens" }]]],
+    ws_m: ["Írásbeli kivonás (váltás több helyen)", [["wsub", { mode: "more" }]]],
+    ws_0: ["Nulla az írásbeli kivonásban", [["wsub", { mode: "zero" }]]],
+    ws_any: ["Írásbeli kivonás", [["wsub"]]],
+    wasub: ["Írásbeli összeadás és kivonás", [["wadd"], ["wsub"]]],
+    vol: ["Űrtartalom mérése", [["unit", { set: "vol" }]]],
+    m1000: ["Szorzás, osztás az 1000-es számkörben", [["muldiv"], ["mround"], ["mul10"]]],
+    m10: ["Szorzás, osztás 10-zel, 100-zal", [["mul10"]]],
+    mround: ["Szorzás, osztás tízesekkel, százasokkal", [["mround"]]],
+    mbig: ["Nagyobb számok szorzása", [["mbig"], ["mround"]]],
+    dbig: ["Nagyobb számok osztása", [["dbig"], ["mround"]]],
+    shape: ["Alakzatok, testek, síkidomok", [["shape"]]],
+    perim: ["Kerület", [["perim"]]],
+    neg: ["Negatív számok", [["neg"]]],
+    wt: ["Tömeg mérése", [["unit", { set: "wt" }]]],
+    wm_1: ["Írásbeli szorzás (tízesátlépés az egyesek helyén)", [["wmul", { mode: "ones" }]]],
+    wm_10: ["Írásbeli szorzás (tízesátlépés a tízesek helyén)", [["wmul", { mode: "tens" }]]],
+    wm_m: ["Írásbeli szorzás (tízesátlépés több helyen)", [["wmul", { mode: "more" }]]],
+    wm_0: ["A nulla szerepe a szorzásban", [["wmul", { mode: "zero" }]]],
+    wm_any: ["Írásbeli szorzás", [["wmul"]]],
+    time: ["Idő: perc, másodperc, óra", [["time"], ["tdiff"]]],
+    cal: ["Év, hónap, hét, nap", [["cal"]]],
+    timecal: ["Időt mérünk", [["time"], ["tdiff"], ["cal"]]],
+    frac: ["Törtszámok", [["frac"]]],
+    roman: ["Római számok", [["roman"]]],
+    shop: ["Vásárlás, menetrend, mindennapok", [["money"], ["tdiff"], ["word"]]],
+    mix: ["Vegyes gyakorlás", [["add1000"], ["sub1000"], ["muldiv"], ["rem", { d: [2, 3, 4, 5, 6, 7, 8, 9] }], ["round"], ["unit"], ["word"], ["wmul"], ["wadd"], ["wsub"]]],
+    nocalc: ["Ezen az oldalon nincs számolós feladat – vegyes gyakorlás", [["add1000"], ["sub1000"], ["muldiv"], ["rem", { d: [2, 3, 4, 5, 6, 7, 8, 9] }], ["word"]]]
+  };
+  // Tankönyv (nyomtatott oldalszámok) és munkafüzet: [tól, ig, téma]
+  var TB = [[4, 5, "s100"], [6, 11, "n100"], [12, 13, "money"], [14, 19, "as100"], [20, 23, "w100"], [24, 27, "mulI"], [28, 28, "divI"], [29, 29, "muld"], [30, 30, "m2510"], [31, 31, "m248"], [32, 32, "m36"], [33, 33, "m9"], [34, 34, "m7"], [35, 35, "m010"], [36, 38, "w100"], [39, 40, "ord"],
+    [41, 41, "rem"], [42, 42, "rem10"], [43, 43, "rem5"], [44, 44, "rem24"], [45, 45, "rem8"], [46, 46, "rem36"], [47, 47, "rem9"], [48, 48, "rem7"], [49, 49, "remw"], [50, 61, "logic"], [62, 63, "exch"], [64, 67, "n1000"], [68, 71, "place"], [72, 73, "nline"], [74, 77, "rnd"], [78, 83, "len"],
+    [84, 90, "as1000"], [91, 91, "w1000"], [92, 92, "as1000"], [93, 94, "wa_n"], [95, 96, "wa_1"], [97, 98, "wa_10"], [99, 101, "wa_m"], [102, 103, "w1000"], [104, 105, "ws_n"], [106, 107, "ws_1"], [108, 108, "ws_10"], [109, 110, "ws_m"], [111, 111, "ws_0"], [112, 112, "wasub"], [113, 116, "w1000"],
+    [117, 120, "vol"], [121, 124, "m1000"], [125, 126, "m10"], [127, 128, "mround"], [129, 130, "mbig"], [131, 131, "dbig"], [132, 133, "m1000"], [134, 135, "ord"], [136, 149, "shape"], [150, 151, "perim"], [152, 153, "neg"], [154, 156, "wt"],
+    [157, 158, "wm_1"], [159, 159, "wm_10"], [160, 160, "wm_m"], [161, 161, "wm_0"], [162, 163, "wm_any"], [164, 165, "w1000"], [166, 166, "logic"], [167, 168, "time"], [169, 170, "cal"], [171, 177, "frac"], [178, 181, "shape"], [182, 187, "nocalc"], [188, 188, "roman"], [189, 190, "nocalc"], [191, 193, "shop"], [194, 203, "mix"]];
+  var WB = [[4, 13, "n100"], [14, 15, "money"], [16, 19, "as100"], [20, 21, "mulI"], [22, 23, "divI"], [24, 25, "m2510"], [26, 27, "m248"], [28, 29, "m369"], [30, 30, "m7"], [31, 31, "m010"], [32, 32, "ord"], [33, 37, "rem"], [38, 43, "logic"], [44, 49, "n1000"], [50, 53, "len"], [54, 59, "as1000"],
+    [60, 63, "wa_any"], [64, 67, "ws_any"], [68, 70, "vol"], [71, 78, "m1000"], [79, 79, "ord"], [80, 84, "shape"], [85, 85, "perim"], [86, 86, "neg"], [87, 89, "wt"], [90, 93, "wm_any"], [94, 96, "timecal"], [97, 100, "frac"], [101, 104, "shape"], [105, 106, "nocalc"], [107, 107, "roman"], [108, 119, "mix"]];
+  function topicOf(src, p) { var T = src === "m" ? WB : TB, i; for (i = 0; i < T.length; i++) if (p >= T[i][0] && p <= T[i][1]) return T[i][2]; return null; }
+  function parsePages(txt) {
+    var s = String(txt || "").toLowerCase().replace(/oldal(ak)?|\./g, " ").replace(/[–—−]/g, "-").replace(/\s*-\s*/g, "-"), parts = s.split(/[,;\s]+/), out = [], seen = {}, i, m, a, b, p;
+    for (i = 0; i < parts.length; i++) { m = parts[i].match(/^(\d{1,3})(?:-(\d{1,3}))?$/); if (!m) continue; a = parseInt(m[1], 10); b = m[2] ? parseInt(m[2], 10) : a; if (b < a) { p = a; a = b; b = p; } for (p = a; p <= b && p - a < 220; p++) if (!seen[p]) { seen[p] = 1; out.push(p); } }
+    return out;
+  }
+  // oldalak → {entries, names, missing}
+  function buildEntries(src, txt) {
+    var pages = parsePages(txt), keys = [], miss = [], ent = [], seen = {}, i, j, k, names = [];
+    pages.forEach(function (p) { var t = topicOf(src, p); if (!t) { miss.push(p); return; } if (keys.indexOf(t) < 0) keys.push(t); });
+    keys.forEach(function (key) {
+      names.push(TP[key][0]);
+      TP[key][1].forEach(function (g) { var id = g[0], P = g[1] || null, kk = id + JSON.stringify(P); if (!seen[kk]) { seen[kk] = 1; ent.push({ t: TOPBY[id], P: P }); } });
+    });
+    return { pages: pages, entries: ent, names: names, missing: miss };
+  }
   /*TEST*/
 
   // ---------- állapot ----------
-  var sel = {}, PROG = {}, cur = null, input = "", locked = false, retry = [], nextTimer = null, stars = parseInt(lsGet("sm_stars", "0"), 10) || 0, sess = { ok: 0, no: 0 };
+  var sel = {}, PROG = {}, cur = null, input = "", locked = false, retry = [], nextTimer = null, lastQ = "", stars = parseInt(lsGet("sm_stars", "0"), 10) || 0, sess = { ok: 0, no: 0 };
+  var mode = lsGet("sm_mode", "free"), src = lsGet("sm_src", "t"), pgTxt = lsGet("sm_pg", ""), pageSet = null;
   try { sel = JSON.parse(lsGet("sm_sel", "{}")) || {}; } catch (e) { sel = {}; }
   try { PROG = JSON.parse(lsGet("sm_prog", "{}")) || {}; } catch (e) { PROG = {}; }
   TOP.forEach(function (t) { if (sel[t.id] === undefined) sel[t.id] = true; });
   function save() { lsSet("sm_sel", JSON.stringify(sel)); lsSet("sm_prog", JSON.stringify(PROG)); lsSet("sm_stars", String(stars)); }
   function acc(id) { var p = PROG[id]; if (!p || !p.l || !p.l.length) return null; var s = 0; p.l.forEach(function (x) { s += x; }); return s / p.l.length; }
+  function shown() { return TOP.filter(function (t) { return !t.hid; }); }
 
   function paintChips() {
     var box = $("chips"); box.textContent = "";
-    TOP.forEach(function (t) {
+    box.style.display = mode === "free" ? "flex" : "none";
+    shown().forEach(function (t) {
       var b = document.createElement("button"), a = acc(t.id);
       b.type = "button"; b.className = "chip" + (sel[t.id] ? " on" : "");
       b.textContent = t.n;
       if (a !== null) { var sm = document.createElement("small"); sm.textContent = Math.round(a * 100) + "%"; b.appendChild(sm); }
       b.addEventListener("click", function () {
         sel[t.id] = !sel[t.id];
-        var any = TOP.some(function (x) { return sel[x.id]; });
+        var any = shown().some(function (x) { return sel[x.id]; });
         if (!any) sel[t.id] = true;
         save(); paintChips();
       });
@@ -162,43 +609,85 @@
   }
   function stat() { $("stars").textContent = "★ " + stars; $("stat").textContent = "Most: ✓ " + sess.ok + "  ✗ " + sess.no; }
 
-  function chooseTopic() {
-    var act = TOP.filter(function (t) { return sel[t.id]; }), tot = 0, ws = act.map(function (t) { var a = acc(t.id), w = 1 + (a === null ? 1 : (1 - a) * 2.5); tot += w; return w; }), r = Math.random() * tot, i;
+  // ---------- oldalszám szerinti mód ----------
+  function paintSeg() {
+    var bs = $("seg").getElementsByTagName("button"), i;
+    for (i = 0; i < bs.length; i++) bs[i].className = "segb" + (bs[i].getAttribute("data-s") === src ? " on" : "");
+    $("freeBtn").className = mode === "free" ? "on" : "";
+  }
+  function applyPages(auto) {
+    var r = buildEntries(src, $("pg").value), box = $("pginfo"), bk = src === "m" ? "Munkafüzet" : "Tankönyv";
+    pgTxt = $("pg").value; lsSet("sm_pg", pgTxt); lsSet("sm_src", src);
+    if (!r.pages.length) { box.textContent = "Írj be egy oldalszámot (pl. 70) vagy tartományt (pl. 60-65)."; if (!auto) $("pg").focus(); return; }
+    if (!r.entries.length) { box.textContent = "A(z) " + bk + " ilyen oldalához (" + r.missing.join(", ") + ") nincs gyakorló. A tankönyv 4–203., a munkafüzet 4–119. oldala használható."; return; }
+    pageSet = r.entries; mode = "page"; lsSet("sm_mode", "page");
+    var rng = r.pages.length > 6 ? r.pages[0] + "–" + r.pages[r.pages.length - 1] : r.pages.join(", ");
+    box.textContent = bk + ", " + rng + ". oldal → " + (r.names.length > 3 ? r.names.slice(0, 3).join(" · ") + " … (" + r.names.length + " téma)" : r.names.join(" · ")) + (r.missing.length ? "  (nincs gyakorló: " + r.missing.join(", ") + ")" : "") + (src === "m" ? "  (a munkafüzet oldalai közelítő besorolásúak)" : "");
+    paintSeg(); paintChips(); retry = []; nextQ();
+  }
+  function goFree() { mode = "free"; lsSet("sm_mode", "free"); $("pginfo").textContent = "Szabad gyakorlás: a feladattípusokat kiválaszthatod a gombokkal."; paintSeg(); paintChips(); retry = []; nextQ(); }
+  $("seg").addEventListener("click", function (e) { var s = e.target && e.target.getAttribute && e.target.getAttribute("data-s"); if (!s) return; src = s; lsSet("sm_src", src); paintSeg(); if ($("pg").value) applyPages(); });
+  $("pgGo").addEventListener("click", function () { applyPages(); });
+  $("freeBtn").addEventListener("click", goFree);
+
+  function entries() {
+    if (mode === "page" && pageSet && pageSet.length) return pageSet;
+    return shown().filter(function (t) { return sel[t.id]; }).map(function (t) { return { t: t, P: null }; });
+  }
+  function chooseEntry() {
+    var act = entries(), tot = 0, ws = act.map(function (e) { var a = acc(e.t.id), w = 1 + (a === null ? 1 : (1 - a) * 2.5); tot += w; return w; }), r = Math.random() * tot, i;
     for (i = 0; i < act.length; i++) { r -= ws[i]; if (r <= 0) return act[i]; }
     return act[act.length - 1];
   }
 
   // ---------- kártya ----------
-  function setInput(v) { input = v; var a = $("ans"); a.textContent = v === "" ? "?" : v; a.className = "ans"; }
+  function setInput(v) { input = v; var a = $("ans"); a.textContent = v === "" ? "?" : v.replace("-", "−"); a.className = "ans"; }
+  function showMode() {
+    var ch = !!(cur && cur.o), neg = !!(cur && cur.neg);
+    $("pad").style.display = ch ? "none" : "grid"; $("opts").style.display = ch ? "grid" : "none";
+    $("negKey").style.display = neg ? "flex" : "none";
+    $("ans").style.display = ch ? "none" : "block";
+    if (ch) { var box = $("opts"); box.textContent = ""; cur.o.forEach(function (o) { var b = document.createElement("button"); b.type = "button"; b.textContent = o; b.addEventListener("click", function () { submitChoice(o); }); box.appendChild(b); }); }
+  }
   function nextQ() {
     clearTimeout(nextTimer); locked = false;
     retry.forEach(function (r) { r.d--; });
-    var due = retry.filter(function (r) { return r.d <= 0; })[0], t, p;
-    if (due) { retry.splice(retry.indexOf(due), 1); cur = due.p; t = due.t; }
-    else { t = chooseTopic(); p = t.g(); p.s = p.s || p.q; cur = p; }
-    cur.t = t;
-    $("tname").textContent = t.n;
-    $("q").textContent = cur.q; $("q").className = "q" + (t.w ? " word" : "");
+    var due = retry.filter(function (r) { return r.d <= 0; })[0], e, p, tries = 0;
+    if (due) { retry.splice(retry.indexOf(due), 1); cur = due.p; e = due.e; }
+    else { do { e = chooseEntry(); p = e.t.g(e.P || {}); p.s = p.s || p.q; tries++; } while (p.q === lastQ && tries < 6); cur = p; }
+    cur.e = e; cur.t = e.t; lastQ = cur.q;
+    $("tname").textContent = e.t.n;
+    $("q").textContent = cur.q; $("q").className = "q" + (e.t.w || cur.q.length > 40 ? " word" : "");
     $("msg").innerHTML = "&nbsp;"; $("msg").style.color = ""; $("heard").innerHTML = "&nbsp;";
-    setInput("");
+    if (cur.v === undefined) { try { cur.v = visFor(e.t.id, cur.q); } catch (er) { cur.v = null; } }
+    $("vis").innerHTML = cur.v || "";
+    setInput(""); showMode();
     if ($("autoRead").checked) say();
   }
   var PRAISE = ["Ügyes!", "Szuper!", "Helyes!", "Nagyszerű!", "Tökéletes!"];
-  function submit() {
-    if (locked || input === "" || !cur) return;
+  function finish(good, shownAns) {
     locked = true;
-    var good = parseInt(input, 10) === cur.a, p = PROG[cur.t.id] || (PROG[cur.t.id] = { l: [] });
+    var p = PROG[cur.t.id] || (PROG[cur.t.id] = { l: [] }), a = $("ans");
     p.l.push(good ? 1 : 0); while (p.l.length > 12) p.l.shift();
-    var a = $("ans");
     if (good) {
-      sess.ok++; stars++; a.className = "ans good"; $("msg").textContent = pickOf(PRAISE); $("msg").style.color = "var(--ok)";
+      sess.ok++; stars++; confetti(); a.className = "ans good"; $("msg").textContent = pickOf(PRAISE); $("msg").style.color = "var(--ok)";
       nextTimer = setTimeout(nextQ, 1100);
     } else {
-      sess.no++; a.className = "ans wrong"; $("msg").textContent = "Nem jó. A helyes válasz: " + cur.a; $("msg").style.color = "var(--bad)";
-      retry.push({ p: { q: cur.q, s: cur.s, a: cur.a }, t: cur.t, d: 4 });
+      sess.no++; a.className = "ans wrong"; $("msg").textContent = "Nem jó. A helyes válasz: " + shownAns; $("msg").style.color = "var(--bad)";
+      retry.push({ p: { q: cur.q, s: cur.s, a: cur.a, o: cur.o, neg: cur.neg, v: cur.v }, e: cur.e, d: 4 });
       nextTimer = setTimeout(nextQ, 3200);
     }
     save(); stat(); paintChips();
+  }
+  function submit() {
+    if (locked || input === "" || input === "-" || !cur || cur.o) return;
+    finish(parseInt(input, 10) === cur.a, String(cur.a).replace("-", "−"));
+  }
+  function submitChoice(o) {
+    if (locked || !cur || !cur.o) return;
+    var a = $("opts"), bs = a.getElementsByTagName("button"), i;
+    for (i = 0; i < bs.length; i++) { if (bs[i].textContent === cur.a) bs[i].style.outline = "3px solid var(--ok)"; else if (bs[i].textContent === o) bs[i].style.outline = "3px solid var(--bad)"; }
+    finish(o === cur.a, cur.a);
   }
 
   // ---------- billentyűzet ----------
@@ -210,16 +699,19 @@
       b.addEventListener("click", function () { press(k); });
       pad.appendChild(b);
     });
+    $("negKey").addEventListener("click", function () { press("±"); });
   })();
   function press(k) {
     if (locked) return;
     if (k === "OK") { submit(); return; }
     if (k === "⌫") { setInput(input.slice(0, -1)); return; }
-    if (input.length < 5) setInput(input === "0" ? k : input + k);
+    if (k === "±") { setInput(input.charAt(0) === "-" ? input.slice(1) : "-" + input); return; }
+    if (input.replace("-", "").length < 5) setInput(input === "0" ? k : input + k);
   }
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("⌫"); else if (e.key === "Enter") press("OK");
+    if (e.target && e.target.id === "pg") { if (e.key === "Enter") applyPages(); return; }
+    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("⌫"); else if (e.key === "Enter") press("OK"); else if (e.key === "-") press("±");
   });
   $("skipBtn").addEventListener("click", function () { nextQ(); });
 
@@ -284,6 +776,7 @@
   function mic() {
     if (!SR) { $("diag").textContent = "Ez a böngésző nem támogatja a hangfelismerést, használd a számgombokat."; return; }
     if (locked || !cur) return;
+    if (cur.o) { $("diag").textContent = "Ennél a feladatnál a válaszgombokat használd."; return; }
     var r, done = false, alts = [], err = "";
     try { r = new SR(); } catch (e) { $("diag").textContent = "A hangfelismerés nem indítható."; return; }
     rec = r; r.lang = "hu-HU"; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
@@ -293,7 +786,7 @@
     r.onend = function () {
       if (done) return; done = true; clearTimeout(tm);
       var n = NaN, i;
-      for (i = 0; i < alts.length && isNaN(n); i++) n = huNum(alts[i]);
+      for (i = 0; i < alts.length && isNaN(n); i++) { var al = stripAcc(alts[i]), ng = /minusz|negativ/.test(al); n = huNum(al.replace(/minusz|negativ/g, "")); if (!isNaN(n) && ng) n = -n; }
       if (!isNaN(n)) { $("heard").textContent = "Hallottam: " + alts[0] + " → " + n; setInput(String(n)); submit(); }
       else $("heard").textContent = alts.length ? "Nem értettem: " + alts[0] : "Nem hallottam semmit" + (err ? " (" + err + ")" : "") + ". Próbáld újra, vagy használd a gombokat.";
     };
@@ -304,7 +797,14 @@
 
   $("autoRead").checked = lsGet("sm_read", "1") === "1";
   $("autoRead").addEventListener("change", function () { lsSet("sm_read", $("autoRead").checked ? "1" : "0"); });
-  paintChips(); stat(); nextQ();
+  $("closeBtn").addEventListener("click", function () {
+    if (window.parent && window.parent !== window) { try { window.parent.postMessage({ sk: "close" }, "*"); } catch (e) {} return; }
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { location.href = "index.html"; }, 250);
+  });
+  $("pg").value = pgTxt; paintSeg();
+  if (mode === "page" && pgTxt) applyPages(true); else { mode = "free"; $("pginfo").textContent = "Írj be oldalszámot (pl. 70 vagy 60-65), és koppints az Indít gombra."; paintChips(); stat(); nextQ(); }
+  stat();
 })();
 </script>
 </body>

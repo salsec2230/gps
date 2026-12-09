@@ -57,12 +57,22 @@
   .typeRow[hidden] { display: none; }
   .typeRow input { flex: 1; font-size: 30px; padding: 12px 14px; text-align: center; }
   .typeRow button { min-width: 110px; font-size: 24px; }
+  #vu { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: #1a2230; border: 3px solid #30363d; font-size: 24px; font-weight: 800; }
+  #vu[hidden] { display: none; }
+  #vu .vubar { flex: 1; height: 26px; border-radius: 13px; background: #0d1117; overflow: hidden; }
+  #vubar { display: block; height: 100%; width: 0; background: #5ec8e5; transition: width .07s; }
+  #vu.on { border-color: #3fb950; background: #12361d; } #vu.on #vubar { background: #3fb950; }
+  #vu.proc { border-color: #e3b341; background: #3a2f10; } #vu.proc #vubar { background: #e3b341; }
+  #vutxt { min-width: 7.5em; }
+  #prevBtn { font-size: 18px; line-height: 1.15; padding: 6px 6px; white-space: nowrap; }
+  #prevBtn small { display: block; font-size: 14px; font-weight: 600; opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v2.1</small></h1>
+  <h1>Szókérdező <small>v2.2</small></h1>
   <a class="btn" href="matek.html" style="min-height:44px;font-size:16px;text-decoration:none;display:inline-flex;align-items:center;color:var(--fg)">Matek</a>
+  <button class="small" id="closeBtn" type="button">✕ Bezár</button>
   <button class="small" id="dictBtn" type="button">📚 Szótárak</button>
   <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
 </header>
@@ -107,6 +117,8 @@
   <div class="typeRow" id="typeRow" hidden><input type="text" id="typeIn" placeholder="Írd ide a választ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="primary" id="typeOk" type="button">OK</button></div>
   <div class="heard" id="heard">&nbsp;</div>
 </div>
+
+<div id="vu" hidden><span id="vutxt"></span><div class="vubar"><i id="vubar"></i></div></div>
 
 <div class="acts">
   <button class="primary" id="goBtn" type="button">▶ Hangos kikérdezés</button>
@@ -434,7 +446,7 @@
     return { play: play, count: E.length };
   })();
   var lastMark = null;
-  function paintPrev() { var b = $("prevBtn"); if (!b) return; b.disabled = !lastMark || lastMark.good || lastMark.fixed; b.textContent = "↩ Előző jó volt" + (lastMark && !lastMark.good && !lastMark.fixed ? ": " + lastMark.w.en : ""); }
+  function paintPrev() { var b = $("prevBtn"); if (!b) return; var act = lastMark && !lastMark.good && !lastMark.fixed; b.disabled = !act; b.textContent = ""; b.appendChild(document.createTextNode("↩ Előző jó volt")); if (act) { var sm = document.createElement("small"); sm.textContent = lastMark.w.en; b.appendChild(sm); } }
   function prevWasGood() {
     var m = lastMark; if (!m || m.good || m.fixed) return;
     var p = PROG[m.w.key] || (PROG[m.w.key] = { b: 0, ok: 0, no: 0 }), wasL = m.snap.b >= learnN();
@@ -477,6 +489,10 @@
   }
   function diag(t) { $("diag").textContent = t; }
   function wait(ms) { var id = runId; return new Promise(function (res) { setTimeout(res, ms); }); }
+  function vuShow() { var v = $("vu"); v.hidden = false; v.className = ""; $("vubar").style.width = "0"; $("vutxt").textContent = "🎤 Mondd…"; }
+  function vuSet(r, sp) { var v = $("vu"); if (v.hidden || v.className === "proc") return; $("vubar").style.width = Math.min(100, Math.round(Math.sqrt(r / 0.2) * 100)) + "%"; if (sp && v.className !== "on") { v.className = "on"; $("vutxt").textContent = "✔ Hallom!"; } }
+  function vuProc() { var v = $("vu"); if (v.hidden) return; v.className = "proc"; $("vubar").style.width = "100%"; $("vutxt").textContent = "⏳ Értelmezem…"; }
+  function vuHide() { $("vu").hidden = true; }
   function setState(txt, kind) { $("state").textContent = txt; $("dot").className = "dot" + (kind ? " " + kind : ""); }
   function pickVoice(lang) {
     var vs = synth ? synth.getVoices() : [], i, pre = lang.slice(0, 2);
@@ -583,6 +599,8 @@
       r.onerror = function (ev) { err = ev.error || "error"; };
       r.onend = fin;
       var tm = setTimeout(function () { try { r.abort(); } catch (e) {} fin(); }, sec * 1000 + 1500);
+      r.onspeechstart = function () { vuSet(0.12, true); };
+      vuShow();
       try { r.start(); } catch (e) { err = "start"; fin(); }
     });
   }
@@ -644,16 +662,18 @@
           res({ blob: new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }), spoke: spoke, onset: onset, aborted: aborted, ms: Date.now() - t0 });
         }
         function stop() {
-          if (done) return; done = true; clearInterval(iv);
+          if (done) return; done = true; clearInterval(iv); if (spoke) vuProc(); else vuHide();
           try { if (src) src.disconnect(); } catch (e) {}
           try { rec.stop(); } catch (e) { fin(); }
           setTimeout(fin, 1500);
         }
+        vuShow();
         var iv = setInterval(function () {
           var now = Date.now() - t0, r = level();
           if (now < 250) { noise += r; nN++; return; }
           var thr = Math.min(0.06, Math.max(0.012, (nN ? noise / nN : 0.005) * 3));
           if (r > thr) { if (!spoke) onset = now; spoke = true; lastVoice = now; }
+          vuSet(r, spoke);
           if (onTick) onTick(Math.max(0, Math.ceil((sec * 1000 - now) / 1000)), spoke);
           if (spoke && now - lastVoice > 1200) stop();
           else if (!spoke && now >= sec * 1000) stop();
@@ -758,7 +778,7 @@
   // ---------- kártya ----------
   function qa() { return curDir === "eh" ? { q: cur.en, a: cur.hu, ql: "en-US", al: "hu-HU", qn: "ANGOL", an: "magyar" } : { q: cur.hu, a: cur.en, ql: "hu-HU", al: "en-US", qn: "MAGYAR", an: "angol" }; }
   function newCard() {
-    cur = pick();
+    cur = pick(); vuHide();
     flash("");
     if (!cur) {
       var done = hideLearned() && WORDS.length;
@@ -785,7 +805,7 @@
   function focusType() { if (ansMode === "type") { try { $("typeIn").focus(); } catch (e) {} } }
   // Megszakítja a folyamatban lévő felolvasást / felvételt, de a kikérdezés (running) marad
   function interrupt() {
-    runId++;
+    runId++; vuHide();
     try { if (synth) synth.cancel(); } catch (e) {}
     try { if (curAudio) curAudio.pause(); } catch (e) {}
     try { if (curRec) curRec.abort(); } catch (e) {}
@@ -831,7 +851,7 @@
 
   // ---------- automata ----------
   function stopAll(msg) {
-    runId++; running = false;
+    runId++; running = false; vuHide();
     try { if (synth) synth.cancel(); } catch (e) {}
     try { if (curAudio) curAudio.pause(); } catch (e) {}
     try { if (curRec) curRec.abort(); } catch (e) {}
@@ -951,6 +971,13 @@
   });
   $("dSort").addEventListener("change", function () { var keep = checkedDicts(); lsSet("sk_dsort", $("dSort").value); renderDicts(); setChecks(function (n) { return keep.indexOf(n) >= 0; }); });
   $("prevBtn").addEventListener("click", prevWasGood); paintPrev();
+  function closeApp() {
+    try { stopAll(""); } catch (e) {}
+    if (window.parent && window.parent !== window) { try { window.parent.postMessage({ sk: "close" }, "*"); } catch (e) {} return; }
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { location.href = "index.html"; }, 250);
+  }
+  $("closeBtn").addEventListener("click", closeApp);
   $("surTest").addEventListener("click", function () { SUR.play(); });
   $("hideL").value = hideLearned() ? "1" : "0"; $("learnN").value = String(learnN());
   $("hideL").addEventListener("change", function () { lsSet("sk_hideL", $("hideL").value); stats(); if (!running) newCard(); });
@@ -1007,7 +1034,7 @@
     if (!groqKey()) { $("micRes").textContent = "Előbb írd be a Groq kulcsot."; return; }
     ensureCtx();
     $("micRes").textContent = "Mondj valamit magyarul… (6 mp)";
-    recordAnswer(6, function (left, sp) { $("micRes").textContent = sp ? "Hallak… 🎤" : "Mondj valamit magyarul… (" + left + " mp)"; }).then(function (r) {
+    recordAnswer(6, function (left, sp) { $("micRes").textContent = sp ? "Hallak… 🎤" : "Mondj valamit magyarul… (" + left + " mp)"; }).then(function (r) { vuHide();
       curRec = null;
       if (r.err) return { alts: [], err: r.err };
       if (!r.spoke) return { alts: [], err: "nem hallottam hangot (szólj hangosabban, közelebb a mikrofonhoz)" };
