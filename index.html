@@ -120,6 +120,8 @@
   #slopeG { transform-origin: 60px 40px; transition: transform .5s; }
   .road { display: flex; flex-direction: column; gap: 16px; margin-bottom: 14px; }
   .cross { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .mainstrip { margin-bottom: 8px; }
+  .mainstrip .sbar { height: 40px; }
   .side { min-width: 0; }
   .side.right { text-align: right; }
   .sbar { position: relative; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -131,9 +133,10 @@
   .sdist { position: relative; flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; color: var(--fg); font-variant-numeric: tabular-nums; }
   .city { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
   .street { margin-top: 2px; font-size: clamp(26px, 3.6vw, 38px); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
-  .spdrow { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 6px; }
-  .limit { flex: none; width: 62px; height: 62px; border-radius: 50%; border: 7px solid var(--bad); background: #fff; color: #111; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-weight: 800; font-size: 26px; line-height: 1; }
-  .limit.small { font-size: 21px; }
+  #spdTile { position: relative; }
+  .spdrow { position: absolute; top: 8px; right: 10px; display: flex; align-items: center; justify-content: flex-end; }
+  .limit { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 6px solid var(--bad); background: #fff; color: #111; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-weight: 800; font-size: 22px; line-height: 1; }
+  .limit.small { font-size: 17px; }
   .limit[hidden] { display: none; }
   .limit.est { border-color: var(--warn); border-style: dashed; color: #666; }
   .tile.overest { border-color: var(--warn); }
@@ -145,7 +148,7 @@
   .chip.near { background: var(--warn); color: #1d1500; }
   .chip.rail { border-color: var(--bad); color: var(--bad); }
   .chip.rail.near { background: var(--bad); color: #fff; }
-  .frost { font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 2px solid var(--warn); color: var(--warn); }
+  .frost { font-size: 16px; font-weight: 700; padding: 4px 10px; white-space: nowrap; border-radius: 20px; border: 2px solid var(--warn); color: var(--warn); }
   .frost.lvl2 { background: var(--bad); border-color: var(--bad); color: #fff; }
   .frost[hidden] { display: none; }
   .rsign { display: inline-block; min-width: 1.9em; padding: .02em .4em; margin-right: .35em; border-radius: .3em; border: 3px solid #fff; font-weight: 800; text-align: center; font-size: .9em; line-height: 1.15; vertical-align: .04em; }
@@ -202,9 +205,6 @@
     .road { gap: 8px; margin-bottom: 8px; }
     .haz { min-height: 0; margin-top: 6px; gap: 6px; }
     .exits { margin-top: 4px; }
-    .hero > div:last-child { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .hero > div:last-child > .label { flex: 1 0 100%; }
-    .hero > div:last-child .sub { margin-top: 0; text-align: right; }
     .hero .value { font-size: clamp(56px, 14vw, 72px); }
     .value { margin-top: 4px; }
     .spdrow { margin-top: 2px; }
@@ -213,8 +213,36 @@
     .slope .kind { font-size: 18px; margin-top: 2px; }
     .heading-row .compass { width: 58px; height: 58px; }
     .needle { height: 22px; margin-top: -22px; }
-    .chart canvas { height: 150px; }
+    .chart canvas { height: 130px; }
+    .label { font-size: 11px; letter-spacing: .08em; }
+    .value { font-size: 26px; margin-top: 2px; }
+    .hero .value { font-size: clamp(40px, 10vw, 52px); }
+    .sub { font-size: 14px; margin-top: 2px; }
+    .city { font-size: 12px; }
+    .street { font-size: 22px; margin-top: 0; }
+    .exits { font-size: 17px; }
+    .tile { padding: 8px 10px; }
+    .grid, .road { gap: 6px; }
+    .slope-top { gap: 8px; }
+    .slope svg { width: 72px; }
+    .slope .kind { font-size: 16px; margin-top: 0; }
+    .accel { margin-top: 4px; }
+    .accel-head { font-size: 11px; }
+    .accel-head .num { font-size: 16px; }
+    .bar { height: 22px; margin-top: 4px; }
+    .seg { margin-top: 6px; gap: 6px; }
+    .seg button { min-height: 40px; padding: 0 12px; font-size: 15px; }
+    .limit { width: 44px; height: 44px; border-width: 5px; font-size: 18px; }
+    .limit.small { font-size: 14px; }
+    .spdrow { top: 6px; right: 8px; }
+    .compass, .heading-row .compass { width: 46px; height: 46px; }
+    .needle { height: 17px; margin-top: -17px; }
+    .frost { font-size: 15px; padding: 3px 8px; }
+    #learnPick { top: 56px; }
   }
+  #learnPick { position: fixed; top: 64px; right: max(10px, env(safe-area-inset-right, 0px)); z-index: 80; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: rgba(13,17,23,.97); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.6); }
+  #learnPick[hidden] { display: none; }
+  #learnPick a { min-height: 68px; min-width: 220px; font-size: 24px; }
   #appWrap { position: fixed; inset: 0; z-index: 9000; background: #000; }
   #appWrap[hidden] { display: none; }
   #appWrap { display: flex; flex-direction: column; }
@@ -225,27 +253,27 @@
 </head>
 <body>
 <header>
-  <h1 class="tap" id="ttl">GPS<span class="lg"> műszerfal</span> <small style="font-size:12px;color:var(--dim);font-weight:400">v11.44</small></h1>
+  <h1 class="tap" id="ttl" aria-label="Gyorshívó" title="Gyorshívó"><svg class="phico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> <small style="font-size:12px;color:var(--dim);font-weight:400">v11.46</small></h1>
   <span class="frost" id="frost" hidden></span>
   <svg id="revClock" viewBox="-50 -50 100 100" aria-label="Visszafelé járó óra"></svg>
-  <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span><button class="small" id="cfgBtn" type="button" aria-label="Beállítások">⚙<span class="lg"> Beállítások</span></button><a class="btnlike small" href="szokerdezo.html" data-app="1"><span class="lg">Szókérdező</span><span class="sm">Szó</span></a><a class="btnlike small" href="matek.html" data-app="1">Matek</a></div>
+  <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span><button class="small" id="cfgBtn" type="button" aria-label="Beállítások">⚙<span class="lg"> Beállítások</span></button><button class="btnlike small" id="learnBtn" type="button" style="border:1px solid var(--accent)"><span class="lg">Tanulás</span><span class="sm">Tanul</span></button></div>
 </header>
+<div id="learnPick" hidden><a class="btnlike" href="szokerdezo.html" data-app="1">📖 Szókérdező</a><a class="btnlike" href="matek.html" data-app="1">🔢 Matek</a></div>
 <div class="callbar" id="callBar" hidden></div>
 
+<div class="cross mainstrip">
+  <div class="side left"><div class="sbar"><div class="sfill" id="barL"></div><div class="sname" id="crossL">–</div><div class="sdist" id="distL">&nbsp;</div></div></div>
+  <div class="side right"><div class="sbar"><div class="sfill" id="barR"></div><div class="sname" id="crossR">–</div><div class="sdist" id="distR">&nbsp;</div></div></div>
+</div>
 <main class="grid">
   <section class="tile hero">
     <div class="road">
-      <div class="cross">
-        <div class="side left"><div class="sbar"><div class="sfill" id="barL"></div><div class="sname" id="crossL">–</div><div class="sdist" id="distL">&nbsp;</div></div></div>
-        <div class="side right"><div class="sbar"><div class="sfill" id="barR"></div><div class="sname" id="crossR">–</div><div class="sdist" id="distR">&nbsp;</div></div></div>
-      </div>
-      <div class="here"><div class="city" id="cityName">Indítsd el a GPS-t</div><div class="street" id="streetName">–</div><div class="exits" id="exits" hidden></div><div class="warn" id="warn" hidden>Behajtani tilos (egyirányú utca)</div><div class="haz" id="haz"></div><div class="haz" id="traf" style="min-height:0;margin-top:6px"></div><div class="haz" id="poi" style="min-height:0;margin-top:6px"></div><div class="sub" id="roadInfo" style="font-size:13px">&nbsp;</div><div class="sub" id="wxInfo" style="font-size:13px"></div></div>
+      <div class="here"><div class="city" id="cityName">Indítsd el a GPS-t</div><div class="street" id="streetName">–</div><div class="exits" id="exits" hidden></div><div class="warn" id="warn" hidden>Behajtani tilos (egyirányú utca)</div><div class="haz" id="haz"></div><div class="haz" id="traf" style="min-height:0;margin-top:6px"></div><div class="haz" id="poi" style="min-height:0;margin-top:6px"></div><div class="sub" id="roadInfo" style="font-size:13px">&nbsp;</div><div class="sub" id="wxInfo" hidden></div></div>
     </div>
     <div>
-    <div class="label">GPS magasság</div>
-    <div>
+    <div id="altBox" style="cursor:pointer" aria-label="Magasság (érintésre min/max)">
       <div class="value"><span id="alt">–</span><span class="unit">m</span></div>
-      <div class="sub">Min: <span id="altMin">–</span> &nbsp;·&nbsp; Max: <span id="altMax">–</span></div>
+      <div class="sub" id="altMM" hidden>Min: <span id="altMin">–</span> &nbsp;·&nbsp; Max: <span id="altMax">–</span></div>
     </div>
     </div>
   </section>
@@ -269,7 +297,7 @@
   <section class="tile wide slope">
     <div class="slope-top">
     <div>
-      <div class="label">Emelkedő / lejtő</div>
+      <div class="label">Emelkedő / lejtő<span id="accSamp" style="text-transform:none;letter-spacing:0;margin-left:8px"></span></div>
       <div class="value"><span id="grade">–</span><span class="unit">%</span></div>
       <div class="kind" id="slopeKind">Várakozás mozgásra</div>
     </div>
@@ -286,7 +314,6 @@
     <div class="accel">
       <div class="accel-head"><span>◀ Lassulás</span><span class="num" id="accNum">–</span><span>Gyorsulás ▶</span></div>
       <div class="bar" aria-hidden="true"><div class="mid"></div><div class="fill" id="accFill"></div></div>
-      <div class="sub" id="accInfo" style="font-size:13px">Várakozás sebességadatra</div>
     </div>
   </section>
 
@@ -405,7 +432,7 @@
 
 <p class="foot">A magasság a GPS-vevő által mért érték, a tengerszint feletti magasságtól néhány métert eltérhet, és a vízszintes helyzetnél kevésbé pontos. Ha a böngésző nem ad magasságot, a mező „nincs adat” értéket mutat. Az emelkedőt a legutóbbi kb. 60 méteres szakasz magasságváltozásából számolja, ezért haladás közben mutat értéket, és néhány százalékkal ingadozhat. 2% alatt az utat síknak veszi. A gyorsulás a legutóbbi 2 másodperc sebességváltozásából számolódik (±3 m/s² a sáv széle), a sáv alatt látszik az adatforrás. A km/h érték tizedessel akkor látszik, ha a GPS-pozíciókból számolt, átlagolt sebesség legfeljebb 3 km/h-val tér el az autó értékétől, különben az autó egész értéke látszik. A „km/h” felirat zöld, ha számított érték látszik, szürke, ha az autó értéke. A név előtti „!” azt jelzi, hogy a kereszteződésnél a térképen nincs jelölt tábla vagy lámpa, tehát ott jobbkéz-szabály lehet, de a térkép hiányos lehet, ezért figyelj oda. A körforgalmat, az egyirányú utcákat és a behajtási tilalmakat az OpenStreetMap adataiból számolja, a táblákat nem látja, az időszakos tilalmakat pedig nem veszi figyelembe, ezért csak tájékoztató jellegű. A város és az utcák az OpenStreetMap adataiból jönnek (Overpass és Nominatim szolgáltatás), ehhez internetkapcsolat kell, és az aktuális pozíciót elküldi ezeknek a szolgáltatásoknak. Az időjárást az Open-Meteo adja, ehhez kb. 1 km pontosságra kerekített pozíciót küld. A sebességkorlát, a gyalogátkelők, a fekvőrendőrök és a vasúti átjárók is a térképről jönnek, ezért hiányozhatnak vagy elavultak lehetnek. A szaggatott sárga keretű sebességtábla becsült korlátot jelent: ha az út lakóút és nincs rajta korlát megadva, 50 km/h-val számol. Településen kívül (névtelen vagy számozott országúton, autóúton, gyors haladásnál földúton vagy névtelen mellékúton) az oldal útszám-jelvényt mutat, és 500 m-ig néz előre; a sebességkorlát ilyenkor ismeretlen esetben becsült (130 autópálya, 110 autóút, 90 többi út). A fagyveszély a levegő hőmérsékletéből és a csapadékból következik, az útfelszín ennél hidegebb lehet.</p>
 
-<p class="foot" id="ver">Verzió: 11.44</p>
+<p class="foot" id="ver">Verzió: 11.46</p>
 
 <script>
 (function () {
@@ -659,12 +686,12 @@
     samples = []; accTarget = 0; accDisp = 0; speedPrev = null; lastSampleT = 0;
     $("accNum").textContent = "–";
     var f = $("accFill"); f.style.left = "50%"; f.style.width = "0";
-    $("accInfo").textContent = "Várakozás sebességadatra";
+    $("accSamp").textContent = "";
   }
 
   // Meredekség a legutóbbi ~3 másodperc mintáira illesztett egyenesből (kevésbé zajos, mint két minta különbsége).
   function updateAccel(sp) {
-    if (sp.v === null) { samples = []; accTarget = 0; $("accInfo").textContent = "Nincs sebességadat"; return; }
+    if (sp.v === null) { samples = []; accTarget = 0; $("accSamp").textContent = "· nincs sebességadat"; return; }
     var t = sp.t / 1000;
     samples.push({ t: t, v: sp.v }); lastSampleT = sp.t;
     while (samples.length && samples[0].t < t - 1.6) samples.shift();
@@ -677,7 +704,7 @@
       for (i = 0; i < n; i++) { num += (samples[i].t - tm) * (samples[i].v - vm); den += Math.pow(samples[i].t - tm, 2); }
       accTarget = Math.max(-8, Math.min(8, num / den));
     }
-    $("accInfo").textContent = "Forrás: " + sp.src + " · " + n + " minta / " + span.toFixed(1) + " mp";
+    $("accSamp").textContent = "· " + n + " minta / " + span.toFixed(1) + " mp";
   }
 
   // Folyamatos, sima kijelzés: 10-szer másodpercenként közelít a célértékhez.
@@ -1332,6 +1359,7 @@
 
   // Időjárás (Open-Meteo): fagyveszély-jelzés
   var WX = { t: 0, pos: null, busy: false, lastTry: 0 };
+  var FROSTICO = '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-3px;margin-right:3px" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2v20M3.300 7l17.400 10M3.300 17L20.700 7"/><path d="M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500"/></g></svg>';
   function showWx(c, past) {
     var t = c.temperature_2m, dew = c.dew_point_2m, code = c.weather_code;
     if (t === undefined || t === null) return;
@@ -1344,12 +1372,10 @@
     var f = $("frost");
     f.hidden = lvl === 0;
     f.className = "frost lvl" + lvl;
-    f.textContent = txt + " · " + t.toFixed(1) + " °C";
-    $("wxInfo").textContent = "Levegő: " + t.toFixed(1) + " °C" + (wet ? " · csapadék" : "");
+    f.innerHTML = FROSTICO + t.toFixed(1) + "°"; f.title = txt;
   }
   function loadWx(lat, lon) {
     WX.busy = true; WX.lastTry = Date.now();
-    if (!WX.pos) $("wxInfo").textContent = "Időjárás: lekérés…";
     fetchJson("https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(2) + "&longitude=" + lon.toFixed(2) +
               "&current=temperature_2m,dew_point_2m,precipitation,weather_code&hourly=precipitation&past_hours=3&forecast_hours=1&timezone=auto", 10000)
       .then(function (j) {
@@ -1358,7 +1384,7 @@
         WX.t = Date.now(); WX.pos = { lat: lat, lon: lon };
         showWx(c, past);
       })
-      .catch(function (e) { if (!WX.pos) $("wxInfo").textContent = "Időjárás-adat nem elérhető: " + ((e && e.message) || "hiba"); })
+      .catch(function () {})
       .then(function () { WX.busy = false; });
   }
 
@@ -1955,6 +1981,11 @@
   }
 
   $("cfgBtn").addEventListener("click", function () { var t = $("cfgTile"); t.hidden = !t.hidden; $("cfgBtn").textContent = t.hidden ? "⚙ Beállítások" : "⚙ Bezárás"; if (!t.hidden) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  var altMMt = 0;
+  $("altBox").addEventListener("click", function () {
+    var el = $("altMM"); el.hidden = !el.hidden; clearTimeout(altMMt);
+    if (!el.hidden) altMMt = setTimeout(function () { el.hidden = true; }, 10000);
+  });
   $("startBtn").addEventListener("click", start);
   setTimeout(function () { if (watchId === null) { try { start(); } catch (e) {} } }, 600);
   $("stopBtn").addEventListener("click", stop);
@@ -2076,8 +2107,11 @@
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest("a[data-app]") : null;
     if (!a) return;
-    e.preventDefault(); openApp(a.getAttribute("href"));
+    e.preventDefault(); lp.hidden = true; openApp(a.getAttribute("href"));
   });
+  var lp = document.getElementById("learnPick"), lb = document.getElementById("learnBtn");
+  lb.addEventListener("click", function (e) { e.stopPropagation(); lp.hidden = !lp.hidden; });
+  document.addEventListener("click", function (e) { if (!lp.hidden && !(e.target.closest && e.target.closest("#learnPick"))) lp.hidden = true; });
   document.getElementById("appClose").addEventListener("click", closeApp);
   window.addEventListener("message", function (e) { if (e.data && e.data.sk === "close") closeApp(); });
 })();
