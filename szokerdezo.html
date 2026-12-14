@@ -66,15 +66,33 @@
   #vutxt { min-width: 7.5em; }
   #prevBtn { font-size: 18px; line-height: 1.15; padding: 6px 6px; white-space: nowrap; }
   #prevBtn small { display: block; font-size: 14px; font-weight: 600; opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* keskeny mód (Tesla 1/3 képernyő): kevesebb függőleges hely, a betűméretek maradnak */
+  @media (max-width: 640px) {
+    body { padding: 8px; }
+    header { flex-wrap: nowrap; gap: 6px; margin-bottom: 8px; }
+    h1 { font-size: 20px; white-space: nowrap; } h1 small, .lg { display: none; }
+    button.small, header .btn { padding: 0 12px; }
+    .bar { gap: 6px; margin-bottom: 8px; }
+    .seg button { min-height: 44px; padding: 0 10px; font-size: 15px; }
+    .bar select { min-height: 44px; font-size: 16px; }
+    .card { padding: 8px 10px; margin-bottom: 8px; }
+    .q { margin: 2px 0 4px; } .heard { margin-top: 4px; font-size: 16px; }
+    .typeRow { margin-top: 8px; }
+    .acts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+    .acts button { min-height: 60px; font-size: 19px; padding: 0 4px; }
+    #goBtn { grid-column: span 2; }
+    #vu { margin-bottom: 8px; padding: 6px 10px; font-size: 20px; }
+    #vu .vubar { height: 20px; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Szókérdező <small>v2.2</small></h1>
+  <h1>Szókérdező <small>v2.3</small></h1>
   <a class="btn" href="matek.html" style="min-height:44px;font-size:16px;text-decoration:none;display:inline-flex;align-items:center;color:var(--fg)">Matek</a>
-  <button class="small" id="closeBtn" type="button">✕ Bezár</button>
-  <button class="small" id="dictBtn" type="button">📚 Szótárak</button>
-  <button class="small" id="setBtn" type="button">⚙ Szavak és beállítások</button>
+  <button class="small" id="closeBtn" type="button" aria-label="Bezár">✕<span class="lg"> Bezár</span></button>
+  <button class="small" id="dictBtn" type="button" aria-label="Szótárak">📚<span class="lg"> Szótárak</span></button>
+  <button class="small" id="setBtn" type="button" aria-label="Szavak és beállítások">⚙<span class="lg"> Szavak és beállítások</span></button>
 </header>
 
 <div class="bar">
@@ -87,7 +105,7 @@
     <button type="button" data-m="voice" class="on">🎤 Szóban</button>
     <button type="button" data-m="type">⌨ Gépelve</button>
   </div>
-  <label>Válaszidő <select id="listenSec"><option value="3">3 mp</option><option value="5">5 mp</option><option value="8" selected>8 mp</option><option value="10">10 mp</option><option value="12">12 mp</option><option value="15">15 mp</option><option value="20">20 mp</option><option value="30">30 mp</option></select></label>
+  <label><span class="lg">Válaszidő </span><select id="listenSec"><option value="3">3 mp</option><option value="5">5 mp</option><option value="8" selected>8 mp</option><option value="10">10 mp</option><option value="12">12 mp</option><option value="15">15 mp</option><option value="20">20 mp</option><option value="30">30 mp</option></select></label>
   <span class="stat" id="stat">Szavak betöltése…</span>
 </div>
 
