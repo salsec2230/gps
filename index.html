@@ -263,7 +263,7 @@
 </head>
 <body>
 <header>
-  <h1 class="tap" id="ttl" aria-label="Gyorshívó" title="Gyorshívó"><svg class="phico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> <small style="font-size:12px;color:var(--dim);font-weight:400">v11.49</small></h1>
+  <h1 class="tap" id="ttl" aria-label="Gyorshívó" title="Gyorshívó"><svg class="phico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> <small style="font-size:12px;color:var(--dim);font-weight:400">v11.50</small></h1>
   <span class="frost" id="frost" hidden></span>
   <svg id="revClock" viewBox="-50 -50 100 100" aria-label="Visszafelé járó óra"></svg>
   <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span><button class="small" id="cfgBtn" type="button" aria-label="Beállítások">⚙<span class="lg"> Beállítások</span></button><button class="btnlike small" id="learnBtn" type="button" style="border:1px solid var(--accent)"><span class="lg">Tanulás</span><span class="sm">Tanul</span></button></div>
@@ -400,27 +400,7 @@
       </div></div>
     <div class="cfgrow"><div class="cfgl">Automatikus hívás távolsága méterben (a „közelség” pipához, 5–300)</div>
       <div class="callset"><input id="autod" type="number" inputmode="numeric" min="5" max="300" step="1" class="cin" style="flex:0 1 160px"><span class="cfgl" style="align-self:center">m</span></div></div>
-    <div class="cfgrow"><div class="cfgl">Hívógomb 1 (a cím 300 m-es körzetében magától megjelenik, érintésre azonnal hív)</div>
-      <div class="callset">
-        <input id="c0_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">
-        <input id="c0_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
-        <input id="c0_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">
-      </div>
-      <div class="sub" id="c0_s" style="font-size:14px"></div></div>
-    <div class="cfgrow"><div class="cfgl">Hívógomb 2 (a cím 300 m-es körzetében magától megjelenik, érintésre azonnal hív)</div>
-      <div class="callset">
-        <input id="c1_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">
-        <input id="c1_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
-        <input id="c1_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">
-      </div>
-      <div class="sub" id="c1_s" style="font-size:14px"></div></div>
-    <div class="cfgrow"><div class="cfgl">Hívógomb 3 (a cím 300 m-es körzetében magától megjelenik, érintésre azonnal hív)</div>
-      <div class="callset">
-        <input id="c2_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">
-        <input id="c2_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
-        <input id="c2_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">
-      </div>
-      <div class="sub" id="c2_s" style="font-size:14px"></div></div>
+    <div id="callRows"></div>
     <div class="cfgrow"><div class="cfgl">Gyorshívó névjegyek (a „GPS műszerfal” cím megérintésére jelennek meg)</div><div id="ctRows"></div></div>
     <div class="cfgrow"><div class="cfgl">TomTom API-kulcs (forgalmi adatokhoz)</div>
       <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
@@ -444,7 +424,7 @@
 
 <p class="foot">A magasság a GPS-vevő által mért érték, a tengerszint feletti magasságtól néhány métert eltérhet, és a vízszintes helyzetnél kevésbé pontos. Ha a böngésző nem ad magasságot, a mező „nincs adat” értéket mutat. Az emelkedőt a legutóbbi kb. 60 méteres szakasz magasságváltozásából számolja, ezért haladás közben mutat értéket, és néhány százalékkal ingadozhat. 2% alatt az utat síknak veszi. A gyorsulás a legutóbbi 2 másodperc sebességváltozásából számolódik (±3 m/s² a sáv széle), a sáv alatt látszik az adatforrás. A km/h érték tizedessel akkor látszik, ha a GPS-pozíciókból számolt, átlagolt sebesség legfeljebb 3 km/h-val tér el az autó értékétől, különben az autó egész értéke látszik. A „km/h” felirat zöld, ha számított érték látszik, szürke, ha az autó értéke. A név előtti „!” azt jelzi, hogy a kereszteződésnél a térképen nincs jelölt tábla vagy lámpa, tehát ott jobbkéz-szabály lehet, de a térkép hiányos lehet, ezért figyelj oda. A körforgalmat, az egyirányú utcákat és a behajtási tilalmakat az OpenStreetMap adataiból számolja, a táblákat nem látja, az időszakos tilalmakat pedig nem veszi figyelembe, ezért csak tájékoztató jellegű. A város és az utcák az OpenStreetMap adataiból jönnek (Overpass és Nominatim szolgáltatás), ehhez internetkapcsolat kell, és az aktuális pozíciót elküldi ezeknek a szolgáltatásoknak. Az időjárást az Open-Meteo adja, ehhez kb. 1 km pontosságra kerekített pozíciót küld. A sebességkorlát, a gyalogátkelők, a fekvőrendőrök és a vasúti átjárók is a térképről jönnek, ezért hiányozhatnak vagy elavultak lehetnek. A szaggatott sárga keretű sebességtábla becsült korlátot jelent: ha az út lakóút és nincs rajta korlát megadva, 50 km/h-val számol. Településen kívül (névtelen vagy számozott országúton, autóúton, gyors haladásnál földúton vagy névtelen mellékúton) az oldal útszám-jelvényt mutat, és 500 m-ig néz előre; a sebességkorlát ilyenkor ismeretlen esetben becsült (130 autópálya, 110 autóút, 90 többi út). A fagyveszély a levegő hőmérsékletéből és a csapadékból következik, az útfelszín ennél hidegebb lehet.</p>
 
-<p class="foot" id="ver">Verzió: 11.49</p>
+<p class="foot" id="ver">Verzió: 11.50</p>
 
 <script>
 (function () {
@@ -1292,8 +1272,9 @@
     document.querySelector(".hero").className = "tile hero" + (on ? " alert" : "");
   }
 
+  var curStreetNm = "";
   function setStreet(w, rural, dst) {
-    var el = $("streetName");
+    var el = $("streetName"); curStreetNm = w.name || "";
     el.textContent = "";
     if (!rural) { el.textContent = w.name; return; }
     if (/_link$/.test(w.hw)) {
@@ -1314,7 +1295,7 @@
     if (!roadLast) return;
     var r = roadLast, sName = $("streetName");
     if (!ROAD.loaded) {
-      sName.textContent = CITY.road || (ROAD.failed ? "Térképadat nem elérhető" : "Útadatok betöltése…");
+      curStreetNm = CITY.road || ""; sName.textContent = CITY.road || (ROAD.failed ? "Térképadat nem elérhető" : "Útadatok betöltése…");
       $("roadInfo").textContent = ROAD.failed ? ((CITY.road ? "Utcanév: Nominatim, a keresztutcák nem elérhetők. " : "") + ROAD.err) : "";
       setWarn(false); setHaz([]); curLimit = null; applyLimit();
       setSide("L", null, true); setSide("R", null, false);
@@ -1324,7 +1305,7 @@
     var n = nearestWay(r.lat, r.lon, r.hdg, r.acc);
     // Szembe haladás: csak friss GPS-pozíciónként számolunk, és két egymás utáni találat kell a riasztáshoz.
     if (r.id !== countedFix) { countedFix = r.id; wrongCnt = (n && n.wrong && r.spd !== null && r.spd > 3) ? wrongCnt + 1 : 0; }
-    if (!n) { curWayId = null; sName.textContent = "–"; setWarn(false); setHaz([]); curLimit = null; applyLimit(); setSide("L", null, true); setSide("R", null, false); return; }
+    if (!n) { curWayId = null; curStreetNm = ""; sName.textContent = "–"; setWarn(false); setHaz([]); curLimit = null; applyLimit(); setSide("L", null, true); setSide("R", null, false); return; }
     curWayId = n.w.id;
     if (r.id !== ruralFix) {      // településen kívüli mód: 3 egymás utáni találat kell a váltáshoz
       ruralFix = r.id;
@@ -1570,7 +1551,7 @@
     });
     poiShow(false);
   }
-  var MP = { lat: 0, lon: 0, z: 15, cx: 0, cy: 0, w: 0, h: 0, open: false, timer: null, panned: false };
+  var MP = { lat: 0, lon: 0, z: 15, cx: 0, cy: 0, w: 0, h: 0, open: false, timer: null, panned: false, pick: null };
   function wx(lon, z) { return (lon + 180) / 360 * 256 * Math.pow(2, z); }
   function wy(lat, z) { var r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * Math.pow(2, z); }
   function mapMe() {
@@ -1620,39 +1601,70 @@
     mapFit(); mapDraw(true);
     clearInterval(MP.timer); MP.timer = setInterval(function () { if (MP.open) mapMarks(); }, 2000);
   }
-  function mapClose() { $("mapWrap").hidden = true; MP.open = false; clearInterval(MP.timer); $("mapTiles").innerHTML = ""; }
-  function mapZoom(d) { var nz = Math.max(3, Math.min(18, MP.z + d)); if (nz === MP.z) return; var k = Math.pow(2, nz - MP.z); MP.cx *= k; MP.cy *= k; MP.z = nz; MP.panned = true; mapDraw(true); }
+  function mapClose() { MP.pick = null; $("mapNav").textContent = "➤ Navigáció"; $("mapWrap").hidden = true; MP.open = false; clearInterval(MP.timer); $("mapTiles").innerHTML = ""; }
+  function mapZoom(d) { var nz = Math.max(3, Math.min(19, MP.z + d)); if (nz === MP.z) return; var k = Math.pow(2, nz - MP.z); MP.cx *= k; MP.cy *= k; MP.z = nz; MP.panned = true; mapDraw(true); }
+  function pickMap(i) {
+    var e = CALLS[i], me = mapMe(), la = e.glat !== undefined ? e.glat : (me ? me.lat : 47.4979), lo = e.glat !== undefined ? e.glon : (me ? me.lon : 19.0402);
+    showMap(la, lo, "Bökj a kapu helyére");
+    MP.z = 17; MP.cx = wx(lo, 17); MP.cy = wy(la, 17); MP.panned = true; mapDraw(true);
+    MP.pick = function (a, b) { pinPoint(i, a, b); };
+    $("mapNav").textContent = "📍 Ide teszem a kaput";
+  }
   $("mapClose").addEventListener("click", mapClose);
   $("mapPlus").addEventListener("click", function () { mapZoom(1); });
   $("mapMinus").addEventListener("click", function () { mapZoom(-1); });
   $("mapFit").addEventListener("click", function () { mapFit(); mapDraw(true); });
   $("mapNav").addEventListener("click", function () {
+    if (MP.pick) { var f = MP.pick; mapClose(); f(MP.lat, MP.lon); return; }
     var a = document.createElement("a");
     a.href = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + MP.lat.toFixed(6) + "," + MP.lon.toFixed(6);
     a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   });
   (function () {
     var box = $("mapBox"), sx = 0, sy = 0, drag = false;
-    box.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest(".mapzoom")) return; drag = true; sx = e.clientX; sy = e.clientY; try { box.setPointerCapture(e.pointerId); } catch (x) {} });
-    box.addEventListener("pointermove", function (e) { if (!drag) return; MP.cx -= e.clientX - sx; MP.cy -= e.clientY - sy; sx = e.clientX; sy = e.clientY; MP.panned = true; mapDraw(true); });
-    box.addEventListener("pointerup", function () { drag = false; });
+    var moved = 0;
+    box.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest(".mapzoom")) return; drag = true; moved = 0; sx = e.clientX; sy = e.clientY; try { box.setPointerCapture(e.pointerId); } catch (x) {} });
+    box.addEventListener("pointermove", function (e) { if (!drag) return; moved += Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy); MP.cx -= e.clientX - sx; MP.cy -= e.clientY - sy; sx = e.clientX; sy = e.clientY; MP.panned = true; mapDraw(true); });
+    box.addEventListener("pointerup", function (e) {
+      if (drag && MP.pick && moved < 12) {
+        var r = box.getBoundingClientRect(), sc = 256 * Math.pow(2, MP.z), px = MP.cx - MP.w / 2 + (e.clientX - r.left), py = MP.cy - MP.h / 2 + (e.clientY - r.top);
+        MP.lon = px / sc * 360 - 180; MP.lat = 180 / Math.PI * Math.atan(Math.sinh(Math.PI * (1 - 2 * py / sc)));
+        $("mapTxt").textContent = "Bökj a kapu helyére · " + MP.lat.toFixed(5) + ", " + MP.lon.toFixed(5); mapMarks();
+      }
+      drag = false;
+    });
     box.addEventListener("pointercancel", function () { drag = false; });
   })();
   // Gyorshívó gombok (3 db): felirat, szám, cím. A cím 300 m-es körzetében kérdés nélkül hív, egyébként megerősítést kér.
-  var CALLS = [{ l: "", n: "", a: "" }, { l: "", n: "", a: "" }, { l: "", n: "", a: "" }], pendingNum = "";
-  try { var cj = JSON.parse(localStorage.getItem("calls") || "null"); if (cj && cj.length) for (var ci = 0; ci < 3; ci++) if (cj[ci]) CALLS[ci] = cj[ci]; } catch (e) {}
+  var NG = 6, CALLS = [], pendingNum = "";
+  for (var cq = 0; cq < NG; cq++) CALLS.push({ l: "", n: "", a: "" });
+  (function () {
+    var box = $("callRows"), h = "";
+    for (var q = 0; q < NG; q++) {
+      h += '<div class="cfgrow"><div class="cfgl">Hívógomb ' + (q + 1) + ' (a hely körzetében magától megjelenik, érintésre azonnal hív)</div><div class="callset">' +
+        '<input id="c' + q + '_l" type="text" autocomplete="off" placeholder="Gomb felirata" class="cin">' +
+        '<input id="c' + q + '_n" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">' +
+        '<input id="c' + q + '_a" type="text" autocomplete="off" placeholder="Cím, pl. Gyömrő, Dózsa György út 1." class="cin wideinp">' +
+        '<button type="button" class="small" id="c' + q + '_p">📍 Térkép</button></div><div class="sub" id="c' + q + '_s" style="font-size:14px"></div></div>';
+    }
+    box.innerHTML = h;
+  })();
+  try { var cj = JSON.parse(localStorage.getItem("calls") || "null"); if (cj && cj.length) for (var ci = 0; ci < NG; ci++) if (cj[ci]) CALLS[ci] = cj[ci]; } catch (e) {}
   function saveCalls() { try { localStorage.setItem("calls", JSON.stringify(CALLS)); } catch (e) {} }
   function cleanNum(x) { return (x || "").replace(/[^\d+]/g, ""); }
   function dial(num) { var a = document.createElement("a"); a.href = "tel:" + num; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
   function blinkBtn(b) { b.classList.remove("blink"); void b.offsetWidth; b.classList.add("blink"); }
   function pressCall(i) { var num = cleanNum(CALLS[i].n); if (num.length >= 3) dial(num); }
-  var zoneOn = [false, false, false], manualUntil = 0, lastPaintKey = "", CONTACTS = [];
+  var zoneOn = [], manualUntil = 0, lastPaintKey = "", CONTACTS = [];
   for (var ki = 0; ki < 10; ki++) CONTACTS.push({ l: "", n: "" });
   try { var kj = JSON.parse(localStorage.getItem("contacts") || "null"); if (kj && kj.length) for (var kk = 0; kk < 10; kk++) if (kj[kk]) CONTACTS[kk] = kj[kk]; } catch (e) {}
   function saveContacts() { try { localStorage.setItem("contacts", JSON.stringify(CONTACTS)); } catch (e) {} }
-  var zoneDist = [1e9, 1e9, 1e9], gateSel = -1, gatePicked = false, gateSetKey = "", appManualUntil = 0, appOpen = false, lastAppKey = "", swipeAt = 0;
+  for (var zq = 0; zq < NG; zq++) { zoneOn.push(false); }
+  var zoneDist = [], fired = [];
+  for (var zr = 0; zr < NG; zr++) { zoneDist.push(1e9); fired.push(false); }
+  var gateSel = -1, gatePicked = false, gateSetKey = "", appManualUntil = 0, appOpen = false, lastAppKey = "", swipeAt = 0;
   function inRangeList() {
-    return [0, 1, 2].filter(function (i) { return zoneOn[i] && cleanNum(CALLS[i].n).length >= 3; }).sort(function (a, b) { return zoneDist[a] - zoneDist[b]; });
+    return CALLS.map(function (e, i) { return i; }).filter(function (i) { return zoneOn[i] && cleanNum(CALLS[i].n).length >= 3; }).sort(function (a, b) { return zoneDist[a] - zoneDist[b]; });
   }
   function currentGate() {
     var list = inRangeList(), key = list.join();
@@ -1695,21 +1707,28 @@
     d.appendChild(chkBtn(i, "au1", "utca")); d.appendChild(chkBtn(i, "au2", "≤ " + CFG.autod + " m"));
     return d;
   }
-  var fired = [false, false, false];
-  function nrm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
+  function nrm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+  var STYPE = { utca: "u", u: "u", ut: "ut", utja: "ut", korut: "ut", ter: "ter", koz: "koz", setany: "set", sor: "sor", fasor: "fasor", dulo: "dulo", rakpart: "rak", liget: "lig", park: "park", lejto: "lej" };
+  function streetCore(x) {
+    var t = nrm(x).split(" "), type = "", core = [];
+    t.forEach(function (w) { if (STYPE[w] !== undefined) type = STYPE[w]; else if (w) core.push(w); });
+    return { core: core.join(" "), type: type };
+  }
   function gateStreet(e) {
     var r = e.groad || "";
     if (!r) {
       (e.a || "").split(",").forEach(function (part) {
         part = part.trim();
-        if (!r && /(utca|út|útja|tér|köz|körút|sétány|sor|fasor|dűlő|rakpart|liget|park|lejtő)(\s|$)/i.test(part)) r = part.replace(/\s+\d.*$/, "");
+        if (!r && /(utca|út|útja|tér|köz|körút|sétány|sor|fasor|dűlő|rakpart|liget|park|lejtő|u\.)(\s|$)/i.test(part)) r = part.replace(/\s+\d.*$/, "");
       });
     }
-    return nrm(r);
+    return r;
   }
   function inGateStreet(e) {
-    var g = gateStreet(e), c = nrm($("streetName").textContent);
-    return g.length >= 4 && c.length >= 4 && (c.indexOf(g) >= 0 || g.indexOf(c) >= 0);
+    var g = streetCore(gateStreet(e)), c = streetCore(curStreetNm);
+    if (g.core.length < 3 || c.core.length < 3) return false;
+    if (g.type && c.type && g.type !== c.type) return false;
+    return g.core === c.core || c.core.indexOf(g.core) >= 0 || g.core.indexOf(c.core) >= 0;
   }
   function autoCheck() {
     CALLS.forEach(function (e, i) {
@@ -1758,7 +1777,7 @@
   function paintCalls(force) {
     CALLS.forEach(function (e, i) {
       var st = $("c" + i + "_s");
-      st.textContent = !(e.a || "").trim() ? "Cím nélkül a gomb csak a „GPS műszerfal” megérintése után jelenik meg." : (e.gstat || "");
+      st.textContent = e.pin ? "Térképen megadott pont" + (e.groad ? " · utca: " + e.groad : "") : (!(e.a || "").trim() ? "Cím vagy térképi pont nélkül a gomb csak a telefon ikon megérintése után jelenik meg." : (e.gstat || "") + (e.groad ? " · utca: " + e.groad : ""));
     });
     var manual = Date.now() < manualUntil, bar = $("callBar"), list = inRangeList(), g = currentGate();
     var key = JSON.stringify([manual, list, g, CFG.autod, CALLS.map(function (e) { return e.l + e.n + (e.au1 ? 1 : 0) + (e.au2 ? 1 : 0); }), manual ? CONTACTS.map(function (e) { return e.l + e.n; }) : 0]);
@@ -1788,7 +1807,7 @@
     var changed = false;
     if (last && Date.now() - lastFixAt < 30000 && last.coords.accuracy <= 150) {
       CALLS.forEach(function (e, i) {
-        if (e.glat === undefined || e.gaddr !== (e.a || "").trim()) { zoneDist[i] = 1e9; if (zoneOn[i]) { zoneOn[i] = false; changed = true; } return; }
+        if (e.glat === undefined || (!e.pin && e.gaddr !== (e.a || "").trim())) { zoneDist[i] = 1e9; if (zoneOn[i]) { zoneOn[i] = false; changed = true; } return; }
         var d = hav(last.coords.latitude, last.coords.longitude, e.glat, e.glon), on = zoneOn[i] ? d <= 350 : d <= 300;
         zoneDist[i] = d;
         if (on !== zoneOn[i]) { zoneOn[i] = on; changed = true; }
@@ -1816,26 +1835,71 @@
       d.appendChild(a); d.appendChild(b); box.appendChild(d);
     });
   })();
+  function addrQueries(a) {
+    a = a.trim().replace(/\.\s*$/, "");
+    var parts = a.split(",").map(function (x) { return x.trim(); }).filter(Boolean), street = "", city = [], i;
+    for (i = 0; i < parts.length; i++) if (!street && /(utca|út|útja|tér|köz|körút|sétány|sor|fasor|dűlő|rakpart|liget|park|lejtő|u\.)(\s|$)/i.test(parts[i])) street = parts[i];
+    if (!street) for (i = 0; i < parts.length; i++) if (!street && /\d/.test(parts[i]) && !/^\d{4}(\s|$)/.test(parts[i])) street = parts[i];
+    for (i = 0; i < parts.length; i++) if (parts[i] !== street) city.push(parts[i]);
+    var m = street.match(/^(.*?)\s*(\d+\s*[a-zA-Z]?(?:\s*[\/-]\s*\d+\s*[a-zA-Z]?)?)\.?$/), qs = [], c = city.join(", ");
+    if (m && m[1]) { var nm = m[1].replace(/[\s,]+$/, ""), no = m[2].replace(/\s+/g, ""); qs.push(nm + " " + no + (c ? ", " + c : "")); qs.push(no + " " + nm + (c ? ", " + c : "")); }
+    qs.push(a);
+    return { qs: qs, hasNo: !!(m && m[1]) };
+  }
   function geoCall(i) {
     var e = CALLS[i], a = (e.a || "").trim();
+    if (e.pin) { paintCalls(); return; }
     if (!a) { e.glat = undefined; e.gaddr = ""; e.gstat = ""; saveCalls(); paintCalls(); return; }
     if (e.gaddr === a && e.glat !== undefined) { e.gstat = "Cím megtalálva: " + (e.gname || a); paintCalls(); return; }
     e.gstat = "Cím keresése…"; paintCalls();
-    fetchJson("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=hu&q=" + encodeURIComponent(a), 12000).then(function (j) {
-      if ((e.a || "").trim() !== a) return;
-      if (j && j[0]) { e.glat = parseFloat(j[0].lat); e.glon = parseFloat(j[0].lon); e.gaddr = a; e.groad = (j[0].address && (j[0].address.road || j[0].address.pedestrian)) || ""; e.gname = String(j[0].display_name || a).slice(0, 80); e.gstat = "Cím megtalálva: " + e.gname; }
-      else { e.glat = undefined; e.gaddr = ""; e.gstat = "A cím nem található, a gomb mindig megerősítést kér."; }
+    var Q = addrQueries(a), fallback = null;
+    function tryQ(k) {
+      if (k >= Q.qs.length) return Promise.resolve(null);
+      return fetchJson("https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=hu&q=" + encodeURIComponent(Q.qs[k]), 12000).then(function (j) {
+        var pick = null;
+        (j || []).forEach(function (r) { if (!pick && r.address && r.address.house_number) pick = r; });
+        if (pick) return { r: pick, hn: true };
+        if (!fallback && j && j[0]) fallback = { r: j[0], hn: false };
+        if (!Q.hasNo && fallback) return fallback;
+        return tryQ(k + 1);
+      });
+    }
+    tryQ(0).then(function (res) {
+      res = res || fallback;
+      if ((e.a || "").trim() !== a || e.pin) return;
+      var j = res && res.r;
+      if (j) {
+        e.glat = parseFloat(j.lat); e.glon = parseFloat(j.lon); e.gaddr = a;
+        e.groad = (j.address && (j.address.road || j.address.pedestrian)) || "";
+        e.gname = String(j.display_name || a).slice(0, 80);
+        e.gstat = Q.hasNo && !res.hn ? "A házszámot nem találta a térkép, az utca közepére tette – használd a 📍 Térkép gombot a pontos helyhez." : "Cím megtalálva: " + e.gname;
+      } else { e.glat = undefined; e.gaddr = ""; e.gstat = "A cím nem található, a gomb mindig megerősítést kér."; }
     }).catch(function () { e.gstat = "A cím keresése nem sikerült (hálózat), a gomb mindig megerősítést kér."; })
       .then(function () { saveCalls(); paintCalls(); });
   }
+  function pinPoint(i, la, lo) {
+    var e = CALLS[i];
+    e.glat = la; e.glon = lo; e.pin = true; e.gaddr = (e.a || "").trim(); e.gname = "térképen megadott pont"; e.groad = "";
+    saveCalls(); paintCalls();
+    fetchJson("https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=hu&lat=" + la.toFixed(6) + "&lon=" + lo.toFixed(6), 12000).then(function (j) {
+      if (!e.pin || e.glat !== la) return;
+      var ad = (j && j.address) || {}; e.groad = ad.road || ad.pedestrian || "";
+      if (!(e.a || "").trim() && e.groad) {
+        var t = (ad.city || ad.town || ad.village || "") ; t = (t ? t + ", " : "") + e.groad + (ad.house_number ? " " + ad.house_number : "");
+        e.a = t; e.gaddr = t; $("c" + i + "_a").value = t;
+      }
+      saveCalls(); paintCalls();
+    }).catch(function () {});
+  }
   CALLS.forEach(function (e, i) {
+    $("c" + i + "_p").addEventListener("click", function () { pickMap(i); });
     var fl = $("c" + i + "_l"), fn = $("c" + i + "_n"), fa = $("c" + i + "_a");
     fl.value = e.l || ""; fn.value = e.n || ""; fa.value = e.a || "";
     fl.addEventListener("input", function () { e.l = fl.value; saveCalls(); paintCalls(); });
     fn.addEventListener("input", function () { e.n = fn.value; saveCalls(); paintCalls(); });
     fa.addEventListener("input", function () { e.a = fa.value; saveCalls(); });
-    fa.addEventListener("change", function () { e.a = fa.value; saveCalls(); geoCall(i); });
-    if ((e.a || "").trim() && !(e.glat !== undefined && e.gaddr === (e.a || "").trim())) setTimeout(function () { geoCall(i); }, 1500 * (i + 1));
+    fa.addEventListener("change", function () { e.a = fa.value; e.pin = false; saveCalls(); geoCall(i); });
+    if (!e.pin && (e.a || "").trim() && !(e.glat !== undefined && e.gaddr === (e.a || "").trim())) setTimeout(function () { geoCall(i); }, 1500 * (i + 1));
   });
   $("askYes").addEventListener("click", function () { $("callAsk").hidden = true; if (pendingNum) dial(pendingNum); pendingNum = ""; });
   $("askNo").addEventListener("click", function () { $("callAsk").hidden = true; pendingNum = ""; });
