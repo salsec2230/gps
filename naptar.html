@@ -58,7 +58,7 @@
 </head>
 <body>
 <header>
-  <h1>📅 Naptár <small>v1.0</small></h1>
+  <h1>📅 Naptár <small>v1.2</small></h1>
   <button type="button" id="cfgBtn" class="small">⚙</button>
   <button type="button" id="closeBtn" class="small">✕ Bezár</button>
 </header>
@@ -73,7 +73,8 @@
     <li>Az OAuth-hozzájárulási képernyőn a saját Google-címedet add hozzá <i>tesztfelhasználóként</i>.</li>
     <li>A kapott Ügyfél-azonosítót (….apps.googleusercontent.com) másold ide:</li>
   </ol>
-  <input type="text" id="gcid" autocomplete="off" placeholder="Ügyfél-azonosító (Client ID)">
+  <input type="text" id="gcid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ügyfél-azonosító (Client ID)">
+  <p id="cidInfo"></p>
   <div class="row">
     <button type="button" class="small primary" id="saveCid">Mentés</button>
     <button type="button" class="small" id="logoutBtn">Kilépés (token törlése)</button>
@@ -116,7 +117,11 @@
   function msg(t, err) { $("msg").textContent = t || ""; $("msg").className = "msg" + (err ? " err" : ""); }
 
   // ---------- belépés ----------
-  function cid() { return (lsGet("sk_gcid", "") || "").trim(); }
+  var DEFAULT_CID = "90104762020-nsqtp7ujnes1h11ls96f15kgkui9qud7.apps.googleusercontent.com"; // ide beírható a Client ID, ha nem akarod az autóban begépelni (nem titok)
+  var CID_RE = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
+  function cleanCid(x) { return String(x || "").replace(/[\s"'<>]+/g, ""); }
+  function cid() { return cleanCid(lsGet("sk_gcid", "")) || DEFAULT_CID; }
+  function cidInfo() { var c = cid(); return c ? "Használt azonosító: " + c.slice(0, 10) + "…" + c.slice(-30) + " (" + c.length + " karakter)" + (CID_RE.test(c) ? " ✓ formátum rendben" : " ⚠ nem a megszokott formátum – másold be újra!") : "Nincs azonosító megadva."; }
   function tokenOK() { try { var t = JSON.parse(lsGet("sk_gtok", "null")); return t && t.t && t.e > Date.now() + 30000 ? t.t : ""; } catch (e) { return ""; } }
   function loadGis() {
     return new Promise(function (res, rej) {
@@ -137,9 +142,9 @@
           client_id: cid(), scope: SCOPE,
           callback: function (r) {
             if (r && r.access_token) { lsSet("sk_gtok", JSON.stringify({ t: r.access_token, e: Date.now() + (parseInt(r.expires_in, 10) || 3600) * 1000 })); msg(""); res(true); }
-            else { msg("Belépés sikertelen: " + ((r && (r.error_description || r.error)) || "ismeretlen hiba"), true); res(false); }
+            else { msg("Belépés sikertelen: " + ((r && (r.error_description || r.error)) || "ismeretlen hiba") + " · " + cidInfo(), true); res(false); }
           },
-          error_callback: function (e) { msg("Belépés megszakadt: " + ((e && (e.message || e.type)) || "hiba") + " (ha felugró ablakot tiltott a böngésző, engedélyezd)", true); res(false); }
+          error_callback: function (e) { msg("Belépés megszakadt: " + ((e && (e.type || e.message)) || "hiba") + (e && e.type === "popup_failed_to_open" ? " – a böngésző nem engedte a felugró ablakot" : e && e.type === "popup_closed" ? " – az ablak bezárult a belépés előtt" : ""), true); res(false); }
         });
         tokenClient.requestAccessToken({});
       });
@@ -149,7 +154,7 @@
     var t = tokenOK();
     if (!t) return Promise.reject({ code: 401 });
     return fetch(url, { headers: { Authorization: "Bearer " + t } }).then(function (r) {
-      if (r.status === 401) { lsSet("sk_gtok", "null"); throw { code: 401 }; }
+      if (r.status === 401) { lsSet("sk_gtok", "null"); return r.text().then(function (x) { throw { code: 401, text: x.slice(0, 200) }; }); }
       if (!r.ok) return r.text().then(function (x) { throw { code: r.status, text: x.slice(0, 160) }; });
       return r.json();
     });
@@ -228,7 +233,7 @@
     msg("Betöltés…");
     return loadDay(cur, force).then(function (ev) { if (my !== busy) return; msg(""); render(ev); prefetch(); }, function (e) {
       if (my !== busy) return;
-      if (e && e.code === 401) { show(cur); return; }
+      if (e && e.code === 401) { show(cur); msg("A Google naptár 401-et küldött (lejárt vagy elutasított token). Lépj be újra." + (e.text ? " Válasz: " + e.text : ""), true); return; }
       msg("Hiba a naptár lekérésekor" + (e && e.code ? " (" + e.code + ")" : "") + (e && e.text ? ": " + e.text : ""), true);
     });
   }
@@ -445,8 +450,8 @@
   });
   $("cfgBtn").addEventListener("click", function () { $("setup").hidden = !$("setup").hidden; });
   $("closeBtn").addEventListener("click", closeApp);
-  $("gcid").value = cid();
-  $("saveCid").addEventListener("click", function () { lsSet("sk_gcid", $("gcid").value.replace(/\s+/g, "")); CALS = null; cache = {}; msg("Azonosító mentve."); show(cur, true); });
+  $("gcid").value = cid(); $("cidInfo").textContent = cidInfo();
+  $("saveCid").addEventListener("click", function () { var c = cleanCid($("gcid").value); $("gcid").value = c; lsSet("sk_gcid", c); CALS = null; cache = {}; lsSet("sk_gtok", "null"); $("cidInfo").textContent = cidInfo(); msg(CID_RE.test(c) ? "Azonosító mentve." : "Mentve, de a formátuma nem szokásos (kell: számok-betűk.apps.googleusercontent.com).", !CID_RE.test(c)); show(cur, true); });
   $("logoutBtn").addEventListener("click", function () { lsSet("sk_gtok", "null"); CALS = null; cache = {}; show(cur); });
   window.__test = { parseCmd: parseCmd, setCur: function (d) { cur = startOfDay(d); } };
   show(new Date());
