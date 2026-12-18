@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naptár</title>
+<style>
+  :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --dim: #8b949e; --line: #30363d; --accent: #5ec8e5; --ok: #3fb950; --bad: #f85149; --warn: #e3b341; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 12px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  h1 { margin: 0; font-size: 24px; flex: 1; }
+  h1 small { font-size: 12px; color: var(--dim); font-weight: 400; }
+  button { font: inherit; font-weight: 600; min-height: 56px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06222b; }
+  button.rec { background: var(--bad); border-color: var(--bad); color: #2a0503; }
+  button.small { min-height: 44px; font-size: 16px; padding: 0 14px; }
+  button:disabled { opacity: .45; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .nav button { min-height: 72px; font-size: 24px; }
+  .day { text-align: center; margin: 4px 0 10px; }
+  .day .d1 { font-size: clamp(26px, 6vw, 40px); font-weight: 700; }
+  .day .d2 { color: var(--accent); font-size: 20px; min-height: 1.3em; }
+  .ev { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-left: 8px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .ev.now { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(63,185,80,.35); }
+  .ev.past { opacity: .5; }
+  .ev .t { flex: none; min-width: 112px; font-size: clamp(24px, 5vw, 34px); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .ev .t small { display: block; font-size: 17px; color: var(--dim); font-weight: 500; }
+  .ev .b { min-width: 0; flex: 1; }
+  .ev .n { font-size: clamp(24px, 5vw, 32px); font-weight: 600; overflow-wrap: anywhere; }
+  .ev .l { color: var(--dim); font-size: 18px; overflow-wrap: anywhere; }
+  .empty { text-align: center; color: var(--dim); font-size: 26px; padding: 30px 0; }
+  .msg { color: var(--dim); font-size: 16px; min-height: 1.4em; margin: 4px 0; }
+  .msg.err { color: var(--bad); }
+  #vu { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px; background: rgba(13,17,23,.96); border-top: 2px solid var(--line); z-index: 5; }
+  #vu[hidden] { display: none; }
+  #vutxt { font-size: 22px; font-weight: 700; display: block; margin-bottom: 6px; }
+  .vubar { height: 18px; background: #21262d; border-radius: 9px; overflow: hidden; }
+  .vubar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .06s; }
+  #vu.on { border-top-color: var(--ok); } #vu.proc { border-top-color: var(--accent); } #vu.proc .vubar i { background: var(--accent); }
+  #setup { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  #setup[hidden] { display: none; }
+  #setup h2 { margin: 0 0 6px; font-size: 20px; }
+  #setup p, #setup li { color: var(--dim); font-size: 16px; margin: 4px 0; }
+  #setup ol { padding-left: 22px; margin: 6px 0; }
+  input[type=text] { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); margin: 6px 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .help { color: var(--dim); font-size: 15px; margin-top: 12px; }
+  @media (max-width: 640px) {
+    body { padding: 8px; }
+    h1 { font-size: 20px; }
+    .nav button { min-height: 60px; font-size: 21px; padding: 0 6px; }
+    .ev { gap: 10px; padding: 10px; }
+    .ev .t { min-width: 92px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📅 Naptár <small>v1.0</small></h1>
+  <button type="button" id="cfgBtn" class="small">⚙</button>
+  <button type="button" id="closeBtn" class="small">✕ Bezár</button>
+</header>
+
+<div id="setup" hidden>
+  <h2>Google-naptár beállítása</h2>
+  <p>Egyszeri beállítás (kb. 10 perc, a számítógépen egyszerűbb):</p>
+  <ol>
+    <li>console.cloud.google.com → új projekt → „API-k és szolgáltatások" → <b>Google Calendar API</b> bekapcsolása.</li>
+    <li>„Hitelesítő adatok" → <b>OAuth-ügyfélazonosító</b> létrehozása, típusa: <i>Webalkalmazás</i>.</li>
+    <li>„Engedélyezett JavaScript-források": a GitHub Pages címed (pl. https://salsec2230.github.io).</li>
+    <li>Az OAuth-hozzájárulási képernyőn a saját Google-címedet add hozzá <i>tesztfelhasználóként</i>.</li>
+    <li>A kapott Ügyfél-azonosítót (….apps.googleusercontent.com) másold ide:</li>
+  </ol>
+  <input type="text" id="gcid" autocomplete="off" placeholder="Ügyfél-azonosító (Client ID)">
+  <div class="row">
+    <button type="button" class="small primary" id="saveCid">Mentés</button>
+    <button type="button" class="small" id="logoutBtn">Kilépés (token törlése)</button>
+  </div>
+  <p>A hangvezérléshez ugyanazt a Groq-kulcsot használja, mint a Szókérdező (az ottani beállításban add meg). A kulcs és a belépési token csak ebben a böngészőben tárolódik.</p>
+</div>
+
+<div class="day"><div class="d1" id="d1">–</div><div class="d2" id="d2"></div></div>
+<div class="nav">
+  <button type="button" id="prev">◀ Előző</button>
+  <button type="button" id="today">Ma</button>
+  <button type="button" id="next">Következő ▶</button>
+</div>
+<div class="nav" style="grid-template-columns:2fr 1fr">
+  <button type="button" id="mic">🎤 Hangvezérlés</button>
+  <button type="button" id="readBtn">🔊 Felolvas</button>
+</div>
+<div class="msg" id="msg"></div>
+<div id="list"></div>
+<div class="msg" id="heard"></div>
+<div class="help">Hangparancsok: „ma", „holnap", „tegnap", „következő", „előző", „jövő hét", „múlt hét", „péntek", „december 24", „olvasd fel", „stop", „bezár".</div>
+<div id="vu" hidden><span id="vutxt"></span><div class="vubar"><i id="vubar"></i></div></div>
+
+<script>
+(function () {
+  "use strict";
+  function $(i) { return document.getElementById(i); }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+  var DAYS = ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"];
+  var MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
+  var cur = startOfDay(new Date()), cache = {}, CALS = null, tokenClient = null, gisLoading = false, busy = 0;
+
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function key(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function hm(d) { return p2(d.getHours()) + ":" + p2(d.getMinutes()); }
+  function msg(t, err) { $("msg").textContent = t || ""; $("msg").className = "msg" + (err ? " err" : ""); }
+
+  // ---------- belépés ----------
+  function cid() { return (lsGet("sk_gcid", "") || "").trim(); }
+  function tokenOK() { try { var t = JSON.parse(lsGet("sk_gtok", "null")); return t && t.t && t.e > Date.now() + 30000 ? t.t : ""; } catch (e) { return ""; } }
+  function loadGis() {
+    return new Promise(function (res, rej) {
+      if (window.google && google.accounts && google.accounts.oauth2) { res(); return; }
+      if (gisLoading) { var n = 0, iv = setInterval(function () { if (window.google && google.accounts && google.accounts.oauth2) { clearInterval(iv); res(); } else if (++n > 100) { clearInterval(iv); rej(new Error("nem töltött be")); } }, 100); return; }
+      gisLoading = true;
+      var s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = function () { res(); }; s.onerror = function () { gisLoading = false; rej(new Error("a Google belépő script nem érhető el")); };
+      document.head.appendChild(s);
+    });
+  }
+  function login() {
+    if (!cid()) { $("setup").hidden = false; msg("Előbb add meg az Ügyfél-azonosítót (Client ID).", true); return Promise.resolve(false); }
+    msg("Belépés…");
+    return loadGis().then(function () {
+      return new Promise(function (res) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: cid(), scope: SCOPE,
+          callback: function (r) {
+            if (r && r.access_token) { lsSet("sk_gtok", JSON.stringify({ t: r.access_token, e: Date.now() + (parseInt(r.expires_in, 10) || 3600) * 1000 })); msg(""); res(true); }
+            else { msg("Belépés sikertelen: " + ((r && (r.error_description || r.error)) || "ismeretlen hiba"), true); res(false); }
+          },
+          error_callback: function (e) { msg("Belépés megszakadt: " + ((e && (e.message || e.type)) || "hiba") + " (ha felugró ablakot tiltott a böngésző, engedélyezd)", true); res(false); }
+        });
+        tokenClient.requestAccessToken({});
+      });
+    }, function (e) { msg(e.message, true); return false; });
+  }
+  function api(url) {
+    var t = tokenOK();
+    if (!t) return Promise.reject({ code: 401 });
+    return fetch(url, { headers: { Authorization: "Bearer " + t } }).then(function (r) {
+      if (r.status === 401) { lsSet("sk_gtok", "null"); throw { code: 401 }; }
+      if (!r.ok) return r.text().then(function (x) { throw { code: r.status, text: x.slice(0, 160) }; });
+      return r.json();
+    });
+  }
+
+  // ---------- naptár ----------
+  function getCals() {
+    if (CALS) return Promise.resolve(CALS);
+    return api("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=50&minAccessRole=reader").then(function (j) {
+      CALS = (j.items || []).filter(function (c) { return c.selected !== false && !c.hidden; }).slice(0, 12);
+      if (!CALS.length) CALS = [{ id: "primary", summary: "Naptár", backgroundColor: "#5ec8e5" }];
+      return CALS;
+    });
+  }
+  function loadDay(d, force) {
+    var k = key(d), c = cache[k];
+    if (!force && c && Date.now() - c.at < 120000) return Promise.resolve(c.ev);
+    var t0 = d, t1 = addDays(d, 1);
+    return getCals().then(function (cals) {
+      return Promise.all(cals.map(function (cal) {
+        var u = "https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(cal.id) + "/events?singleEvents=true&orderBy=startTime&maxResults=40&timeMin=" + encodeURIComponent(t0.toISOString()) + "&timeMax=" + encodeURIComponent(t1.toISOString());
+        return api(u).then(function (j) { return (j.items || []).map(function (e) { e._col = cal.backgroundColor || "#5ec8e5"; return e; }); }, function (e) { if (e && e.code === 401) throw e; return []; });
+      }));
+    }).then(function (arr) {
+      var ev = [].concat.apply([], arr).filter(function (e) {
+        if (e.status === "cancelled") return false;
+        var me = (e.attendees || []).filter(function (a) { return a.self; })[0];
+        return !(me && me.responseStatus === "declined");
+      }).map(function (e) {
+        var allDay = !!(e.start && e.start.date);
+        return { title: e.summary || "(nincs cím)", loc: e.location || "", allDay: allDay, s: allDay ? null : new Date(e.start.dateTime), e: allDay ? null : new Date(e.end.dateTime), col: e._col };
+      });
+      ev.sort(function (a, b) { return (a.allDay ? -1 : 0) - (b.allDay ? -1 : 0) || (a.s && b.s ? a.s - b.s : 0); });
+      cache[k] = { at: Date.now(), ev: ev };
+      return ev;
+    });
+  }
+  function relName(d) {
+    var n = Math.round((d - startOfDay(new Date())) / 86400000);
+    return n === 0 ? "ma" : n === 1 ? "holnap" : n === 2 ? "holnapután" : n === -1 ? "tegnap" : n === -2 ? "tegnapelőtt" : "";
+  }
+  function paintHead() {
+    $("d1").textContent = DAYS[cur.getDay()] + ", " + MONTHS[cur.getMonth()] + " " + cur.getDate() + ".";
+    var r = relName(cur); $("d2").textContent = (r ? r + " · " : "") + cur.getFullYear() + ".";
+  }
+  function render(ev) {
+    var box = $("list"), now = new Date(), isToday = key(cur) === key(now), nextMarked = false;
+    box.textContent = "";
+    if (!ev.length) { var e0 = document.createElement("div"); e0.className = "empty"; e0.textContent = "Nincs esemény"; box.appendChild(e0); return; }
+    ev.forEach(function (e) {
+      var d = document.createElement("div"), t = document.createElement("div"), b = document.createElement("div"), n = document.createElement("div");
+      d.className = "ev"; d.style.borderLeftColor = e.col;
+      t.className = "t"; b.className = "b"; n.className = "n"; n.textContent = e.title;
+      if (e.allDay) { t.textContent = "egész nap"; t.style.fontSize = "20px"; }
+      else {
+        t.textContent = hm(e.s); var sm = document.createElement("small"); sm.textContent = "– " + hm(e.e); t.appendChild(sm);
+        if (isToday) { if (e.e < now) d.className += " past"; else if (e.s <= now) d.className += " now"; else if (!nextMarked) { nextMarked = true; d.className += " now"; } }
+      }
+      b.appendChild(n);
+      if (e.loc) { var l = document.createElement("div"); l.className = "l"; l.textContent = "📍 " + e.loc; b.appendChild(l); }
+      d.appendChild(t); d.appendChild(b); box.appendChild(d);
+    });
+  }
+  function show(d, force) {
+    cur = startOfDay(d); paintHead();
+    var my = ++busy;
+    if (!tokenOK()) {
+      $("list").textContent = "";
+      var b = document.createElement("button"); b.className = "primary"; b.style.cssText = "width:100%;min-height:80px;font-size:24px"; b.textContent = "🔑 Belépés Google-lal";
+      b.addEventListener("click", function () { login().then(function (ok) { if (ok) show(cur, true); }); });
+      $("list").appendChild(b);
+      msg(cid() ? "Lépj be a naptár megnyitásához." : "Előbb állítsd be a Client ID-t (⚙).", !cid());
+      if (!cid()) $("setup").hidden = false;
+      return Promise.resolve();
+    }
+    msg("Betöltés…");
+    return loadDay(cur, force).then(function (ev) { if (my !== busy) return; msg(""); render(ev); prefetch(); }, function (e) {
+      if (my !== busy) return;
+      if (e && e.code === 401) { show(cur); return; }
+      msg("Hiba a naptár lekérésekor" + (e && e.code ? " (" + e.code + ")" : "") + (e && e.text ? ": " + e.text : ""), true);
+    });
+  }
+  function prefetch() { var n = addDays(cur, 1); if (tokenOK()) loadDay(n).catch(function () {}); }
+
+  // ---------- hang ----------
+  var micStream = null, audio = null, listening = false, curRec = null, player = null, speaking = false;
+  function groqKey() { return (lsGet("sk_groqkey", "") || "").trim(); }
+  function ensureCtx() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) {} return audio; }
+  function getMic() {
+    if (micStream && micStream.active) return Promise.resolve(micStream);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("a böngésző nem ad mikrofont"));
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) { micStream = s; return s; });
+  }
+  function releaseMic() { if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; } }
+  function recMime() {
+    if (!window.MediaRecorder) return null;
+    var c = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"], i;
+    for (i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
+    return "";
+  }
+  function vuShow() { var v = $("vu"); v.hidden = false; v.className = ""; $("vubar").style.width = "0"; $("vutxt").textContent = "🎤 Mondd…"; }
+  function vuSet(r, sp) { var v = $("vu"); if (v.hidden || v.className === "proc") return; $("vubar").style.width = Math.min(100, Math.round(Math.sqrt(r / 0.2) * 100)) + "%"; if (sp && v.className !== "on") { v.className = "on"; $("vutxt").textContent = "🎤 Hallom…"; } }
+  function vuProc() { var v = $("vu"); if (v.hidden) return; v.className = "proc"; $("vubar").style.width = "100%"; $("vutxt").textContent = "⏳ Értelmezem…"; }
+  function vuHide() { $("vu").hidden = true; }
+  function recordCmd(sec) {
+    return getMic().then(function (stream) {
+      return new Promise(function (res) {
+        var mime = recMime();
+        if (mime === null) { res({ err: "nincs MediaRecorder" }); return; }
+        var rec, chunks = [], done = false, finished = false, aborted = false, spoke = false, lastVoice = 0, noise = 0, nN = 0, t0 = Date.now(), src = null, an = null, buf = null, recStream = stream;
+        var ctx = ensureCtx(), gain = parseFloat(lsGet("sk_micGain", "3")) || 1;
+        try {
+          if (!ctx || ctx.state !== "running") throw 0;
+          src = ctx.createMediaStreamSource(stream);
+          var gn = ctx.createGain(); gn.gain.value = gain; src.connect(gn);
+          an = ctx.createAnalyser(); an.fftSize = 1024; gn.connect(an); buf = new Uint8Array(an.fftSize);
+          if (gain !== 1 && ctx.createMediaStreamDestination) {
+            var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.2;
+            var dest = ctx.createMediaStreamDestination(); gn.connect(comp); comp.connect(dest); recStream = dest.stream;
+          }
+        } catch (e) { an = null; recStream = stream; }
+        try { rec = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream); } catch (e) { res({ err: "MediaRecorder: " + e.message }); return; }
+        function level() {
+          if (!an) return 1;
+          an.getByteTimeDomainData(buf);
+          var s = 0, i, v; for (i = 0; i < buf.length; i++) { v = (buf[i] - 128) / 128; s += v * v; }
+          return Math.sqrt(s / buf.length);
+        }
+        function fin() { if (finished) return; finished = true; res({ blob: new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }), spoke: spoke, aborted: aborted }); }
+        function stop() {
+          if (done) return; done = true; clearInterval(iv); if (spoke) vuProc(); else vuHide();
+          try { if (src) src.disconnect(); } catch (e) {}
+          try { rec.stop(); } catch (e) { fin(); }
+          setTimeout(fin, 1500);
+        }
+        vuShow();
+        var iv = setInterval(function () {
+          var now = Date.now() - t0, r = level();
+          if (now < 250) { noise += r; nN++; return; }
+          var thr = Math.min(0.06, Math.max(0.012, (nN ? noise / nN : 0.005) * 3));
+          if (r > thr) { spoke = true; lastVoice = now; }
+          vuSet(r, spoke);
+          if (spoke && now - lastVoice > 1000) stop();
+          else if (!spoke && now >= sec * 1000) stop();
+          else if (now >= sec * 1000 + 4000) stop();
+        }, 60);
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = fin;
+        curRec = { abort: function () { aborted = true; stop(); } };
+        try { rec.start(); } catch (e) { clearInterval(iv); res({ err: "felvétel indítása: " + e.message }); }
+      });
+    }, function (e) { return { err: "mikrofon: " + (e.name || e.message) }; });
+  }
+  function groqSTT(blob) {
+    var key = groqKey();
+    if (!key) return Promise.resolve({ text: "", err: "nincs Groq kulcs (add meg a Szókérdező beállításában)" });
+    var ext = /mp4/.test(blob.type) ? "mp4" : (/ogg/.test(blob.type) ? "ogg" : "webm"), fd = new FormData();
+    fd.append("file", blob, "parancs." + ext);
+    fd.append("model", "whisper-large-v3");
+    fd.append("language", "hu");
+    fd.append("response_format", "json");
+    fd.append("temperature", "0");
+    fd.append("prompt", "Naptár parancsok: ma, holnap, tegnap, következő, előző, jövő hét, múlt hét, hétfő, kedd, szerda, csütörtök, péntek, szombat, vasárnap, olvasd fel, stop, bezár.");
+    return fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) { var m = ""; try { m = JSON.parse(t).error.message; } catch (e) { m = t.slice(0, 120); } return { text: "", err: "groq " + r.status + ": " + m }; }
+        var j = {}; try { j = JSON.parse(t); } catch (e) {}
+        return { text: String(j.text || "").trim(), err: "" };
+      });
+    }).catch(function (e) { return { text: "", err: "groq nem érhető el: " + e.message }; });
+  }
+  function norm(s) {
+    s = String(s || "").toLowerCase();
+    try { s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+    return s.replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+  var WD = { vasarnap: 0, hetfo: 1, kedd: 2, szerda: 3, csutortok: 4, pentek: 5, szombat: 6 };
+  var MN = ["januar", "februar", "marcius", "aprilis", "majus", "junius", "julius", "augusztus", "szeptember", "oktober", "november", "december"];
+  // visszaad: {act: "go"|"read"|"stop"|"close"|"", date: Date}
+  function parseCmd(txt) {
+    var t = " " + norm(txt) + " ", today = startOfDay(new Date()), m, i, k;
+    if (/ (bezar\w*|kilep\w*) /.test(t)) return { act: "close" };
+    if (/ (stop|allj|kesz|vege|eleg) /.test(t)) return { act: "stop" };
+    if (/ (olvasd|felolvas|felolvasod|olvasd fel|mondd el|mondd) /.test(t) || / fel /.test(t) && / olvas/.test(t)) return { act: "read" };
+    for (i = 0; i < MN.length; i++) {
+      m = t.match(new RegExp(" " + MN[i] + "\\w* (\\d{1,2})"));
+      if (m) { var dd = parseInt(m[1], 10), y = cur.getFullYear(), dt = new Date(y, i, dd); if (dt < addDays(today, -180)) dt = new Date(y + 1, i, dd); return { act: "go", date: dt }; }
+    }
+    if (/ (jovo|kovetkezo) het /.test(t)) return { act: "go", date: addDays(cur, 7) };
+    if (/ (mult|elozo) het /.test(t)) return { act: "go", date: addDays(cur, -7) };
+    for (k in WD) if (WD.hasOwnProperty(k) && t.indexOf(" " + k) >= 0) {
+      var diff = (WD[k] - today.getDay() + 7) % 7;
+      if (diff === 0 && / (jovo|kovetkezo) /.test(t)) diff = 7;
+      return { act: "go", date: addDays(today, diff) };
+    }
+    if (/ holnaputan /.test(t)) return { act: "go", date: addDays(today, 2) };
+    if (/ holnap /.test(t)) return { act: "go", date: addDays(today, 1) };
+    if (/ tegnapelott /.test(t)) return { act: "go", date: addDays(today, -2) };
+    if (/ tegnap /.test(t)) return { act: "go", date: addDays(today, -1) };
+    if (/ (ma|mai|most|maira|mara) /.test(t)) return { act: "go", date: today };
+    if (/ (elozo|vissza|hatra|elozot|tegnapi) /.test(t)) return { act: "go", date: addDays(cur, -1) };
+    if (/ (kovetkezo|tovabb|elore|lapozz|kovetkezot|masnap) /.test(t)) return { act: "go", date: addDays(cur, 1) };
+    return { act: "" };
+  }
+
+  // ---------- felolvasás ----------
+  function speakText(text) {
+    return new Promise(function (res) {
+      var a = player || (player = new Audio()), parts = [], cur0 = "", words = String(text).split(/(?<=[.!?:])\s+/), i;
+      for (i = 0; i < words.length; i++) { if ((cur0 + " " + words[i]).length > 170) { if (cur0) parts.push(cur0); cur0 = words[i]; } else cur0 = (cur0 ? cur0 + " " : "") + words[i]; }
+      if (cur0) parts.push(cur0);
+      speaking = true; var idx = 0, stopped = false;
+      window.__stopSpeak = function () { stopped = true; try { a.pause(); } catch (e) {} speaking = false; res(); };
+      function next() {
+        if (stopped) return;
+        if (idx >= parts.length) { speaking = false; res(); return; }
+        var p = parts[idx++], fb = setTimeout(function () { next(); }, 12000);
+        a.onended = function () { clearTimeout(fb); next(); };
+        a.onerror = function () { clearTimeout(fb); fallbackSpeak(p).then(next); };
+        a.src = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=hu&q=" + encodeURIComponent(p);
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { clearTimeout(fb); fallbackSpeak(p).then(next); });
+      }
+      next();
+    });
+  }
+  function fallbackSpeak(t) {
+    return new Promise(function (res) {
+      var s = window.speechSynthesis;
+      if (!s || !s.getVoices().length) { res(); return; }
+      var u = new SpeechSynthesisUtterance(t); u.lang = "hu-HU"; u.onend = u.onerror = function () { res(); };
+      try { s.cancel(); s.speak(u); } catch (e) { res(); }
+      setTimeout(res, 8000 + t.length * 120);
+    });
+  }
+  function readOut() {
+    var ev = (cache[key(cur)] || {}).ev || [], r = relName(cur), parts = [];
+    parts.push((r || DAYS[cur.getDay()] + ", " + MONTHS[cur.getMonth()] + " " + cur.getDate() + ".") + ": " + (ev.length ? ev.length + " esemény." : "nincs esemény."));
+    ev.forEach(function (e) {
+      if (e.allDay) parts.push("Egész napos: " + e.title + ".");
+      else parts.push(e.s.getHours() + " óra" + (e.s.getMinutes() ? " " + e.s.getMinutes() : "") + (e.s.getMinutes() ? "" : "kor") + ": " + e.title + (e.loc ? ", helyszín: " + e.loc : "") + ".");
+    });
+    return speakText(parts.join(" "));
+  }
+
+  // ---------- hallgatás ----------
+  function setMic(on) { listening = on; var b = $("mic"); b.className = on ? "rec" : ""; b.textContent = on ? "⏹ Leállít" : "🎤 Hangvezérlés"; }
+  function handle(c) {
+    if (c.act === "close") { closeApp(); return Promise.resolve(); }
+    if (c.act === "stop") { stopListen(); return Promise.resolve(); }
+    if (c.act === "read") { return show(cur).then(function () { return readOut(); }); }
+    if (c.act === "go") return show(c.date);
+    return Promise.resolve();
+  }
+  function loop() {
+    if (!listening) return;
+    recordCmd(10).then(function (r) {
+      curRec = null;
+      if (!listening) return;
+      if (r.err) { msg(r.err, true); stopListen(); return; }
+      if (r.aborted) return;
+      if (!r.spoke || !r.blob.size) return loop();
+      return groqSTT(r.blob).then(function (x) {
+        vuHide();
+        if (!listening) return;
+        if (x.err) { msg(x.err, true); stopListen(); return; }
+        $("heard").textContent = x.text ? "Hallottam: „" + x.text + "”" : "";
+        var c = parseCmd(x.text);
+        if (!c.act) { $("heard").textContent += " – nem értettem a parancsot"; return loop(); }
+        return handle(c).then(function () { if (listening) setTimeout(loop, 250); });
+      });
+    });
+  }
+  function startListen() {
+    if (!groqKey()) { msg("Nincs Groq kulcs: add meg a Szókérdező beállításában (ugyanezen az oldalon közös).", true); return; }
+    ensureCtx(); setMic(true); msg("Folyamatos hallgatás – mondd a parancsot. Leállítás: „stop”."); loop();
+  }
+  function stopListen() { setMic(false); if (curRec) { try { curRec.abort(); } catch (e) {} } vuHide(); releaseMic(); msg(""); }
+  function closeApp() {
+    try { stopListen(); if (window.__stopSpeak) window.__stopSpeak(); } catch (e) {}
+    if (window.parent && window.parent !== window) { try { window.parent.postMessage({ sk: "close" }, "*"); } catch (e) {} return; }
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { location.href = "index.html"; }, 250);
+  }
+
+  // ---------- gombok ----------
+  $("prev").addEventListener("click", function () { show(addDays(cur, -1)); });
+  $("next").addEventListener("click", function () { show(addDays(cur, 1)); });
+  $("today").addEventListener("click", function () { show(new Date(), true); });
+  $("mic").addEventListener("click", function () { if (listening) stopListen(); else startListen(); });
+  $("readBtn").addEventListener("click", function () {
+    if (speaking) { if (window.__stopSpeak) window.__stopSpeak(); return; }
+    show(cur).then(function () { return readOut(); });
+  });
+  $("cfgBtn").addEventListener("click", function () { $("setup").hidden = !$("setup").hidden; });
+  $("closeBtn").addEventListener("click", closeApp);
+  $("gcid").value = cid();
+  $("saveCid").addEventListener("click", function () { lsSet("sk_gcid", $("gcid").value.replace(/\s+/g, "")); CALS = null; cache = {}; msg("Azonosító mentve."); show(cur, true); });
+  $("logoutBtn").addEventListener("click", function () { lsSet("sk_gtok", "null"); CALS = null; cache = {}; show(cur); });
+  window.__test = { parseCmd: parseCmd, setCur: function (d) { cur = startOfDay(d); } };
+  show(new Date());
+})();
+</script>
+</body>
+</html>

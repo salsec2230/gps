@@ -68,6 +68,15 @@
   .callbar button.gate svg { width: 34px; height: 34px; flex: none; }
   .callbar button.gate span { overflow: hidden; text-overflow: ellipsis; }
   .callbar button.blink, .appbar button.blink, #appPanel button.blink { animation: callblink .5s linear 10; }
+  .ctgrid { flex: 1 1 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .ctgrid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ctgrid .gatewrap { flex: none; width: auto; }
+  .ctgrid button.ct, #appPanel .ctgrid button.ct { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 84px; padding: 4px 10px; font-size: 26px; font-weight: 700; text-align: left; border-width: 2px; border-style: solid; }
+  #appPanel .ctgrid button.ct { min-height: 76px; }
+  .ct .lb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .no { flex: none; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.93); color: #111; font-weight: 800; font-size: 26px; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
+  .ctgrid .gatewrap button.gate { gap: 8px; padding-right: 10px; font-size: 24px; }
+  .ctgrid .gatewrap button.gate .no { border-radius: 8px; background: #0d3b1e; color: #fff; }
   .gatewrap { position: relative; flex: 1 1 30%; display: flex; touch-action: pan-y; min-width: 0; }
   .gatewrap button.gate { flex: 1; min-width: 0; }
   .gatewrap .nx { position: absolute; right: 6px; top: 6px; bottom: 6px; min-height: 0; width: 58px; padding: 0; border-radius: 10px; border: 1px solid #7fb08f; background: #e6f4ea; color: #0d3b1e; font-size: 26px; line-height: 1; }
@@ -200,6 +209,11 @@
     #revClock { width: 72px; height: 72px; margin: -14px 0; }
     .callbar { margin-bottom: 8px; gap: 8px; }
     .callbar button, .callbar .gatewrap button.gate, .callbar button.ct { min-height: 64px; }
+    .ctgrid, .ctgrid.g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .ctgrid button.ct, #appPanel .ctgrid button.ct { min-height: 64px; font-size: 22px; padding: 4px 8px; gap: 8px; }
+    .no { width: 36px; height: 36px; font-size: 22px; }
+    .ctgrid .gatewrap button.gate svg { display: none; }
+    .ctgrid .gatewrap button.gate { font-size: 22px; gap: 8px; justify-content: flex-start; }
     .grid { gap: 8px; }
     .tile { padding: 10px 12px; }
     .road { gap: 8px; margin-bottom: 8px; }
@@ -245,6 +259,8 @@
   .autos button.chk { min-height: 0; width: 60px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 10px; border: 2px solid #55636f; background: #232b33; color: #c9d4dc; font-size: 12px; font-weight: 700; line-height: 1.1; }
   .chk .bx { width: 32px; height: 32px; border: 3px solid #8696a3; border-radius: 7px; background: transparent; display: flex; align-items: center; justify-content: center; }
   .chk .bx svg { width: 26px; height: 26px; visibility: hidden; }
+  .autos button.chk.met:not(.on) { background: #f2b01e; border-color: #ffe08a; color: #1b1400; }
+  .autos button.chk.met:not(.on) .bx { border-color: #1b1400; }
   .autos button.chk.on { background: #17a34a; border-color: #7dffa8; color: #fff; box-shadow: 0 0 0 3px rgba(23,163,74,.45); }
   .chk.on .bx { background: #fff; border-color: #fff; }
   .chk.on .bx svg { color: #17a34a; }
@@ -263,12 +279,12 @@
 </head>
 <body>
 <header>
-  <h1 class="tap" id="ttl" aria-label="Gyorshívó" title="Gyorshívó"><svg class="phico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> <small style="font-size:12px;color:var(--dim);font-weight:400">v11.50</small></h1>
+  <h1 class="tap" id="ttl" aria-label="Gyorshívó" title="Gyorshívó"><svg class="phico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> <small style="font-size:12px;color:var(--dim);font-weight:400">v11.53</small></h1>
   <span class="frost" id="frost" hidden></span>
   <svg id="revClock" viewBox="-50 -50 100 100" aria-label="Visszafelé járó óra"></svg>
   <div class="status"><button class="primary small" id="startBtn" type="button">GPS indítása</button><span class="dot" id="dot"></span><span id="statusText">Nincs indítva</span><button class="small" id="cfgBtn" type="button" aria-label="Beállítások">⚙<span class="lg"> Beállítások</span></button><button class="btnlike small" id="learnBtn" type="button" style="border:1px solid var(--accent)"><span class="lg">Tanulás</span><span class="sm">Tanul</span></button></div>
 </header>
-<div id="learnPick" hidden><a class="btnlike" href="szokerdezo.html" data-app="1">📖 Szókérdező</a><a class="btnlike" href="matek.html" data-app="1">🔢 Matek</a></div>
+<div id="learnPick" hidden><a class="btnlike" href="szokerdezo.html" data-app="1">📖 Szókérdező</a><a class="btnlike" href="matek.html" data-app="1">🔢 Matek</a><a class="btnlike" href="naptar.html" data-app="1">📅 Naptár</a></div>
 <div class="callbar" id="callBar" hidden></div>
 
 <div class="cross mainstrip">
@@ -401,6 +417,11 @@
     <div class="cfgrow"><div class="cfgl">Automatikus hívás távolsága méterben (a „közelség” pipához, 5–300)</div>
       <div class="callset"><input id="autod" type="number" inputmode="numeric" min="5" max="300" step="1" class="cin" style="flex:0 1 160px"><span class="cfgl" style="align-self:center">m</span></div></div>
     <div id="callRows"></div>
+    <div class="cfgrow"><div class="cfgl">SMS próbaküldés (megnyitja az SMS-írót a számmal és a szöveggel)</div><div class="callset">
+      <input id="smsN" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonszám, pl. +36301234567" class="cin">
+      <input id="smsT" type="text" autocomplete="off" placeholder="Üzenet" class="cin wideinp" value="Teszt a Teslából">
+      <button type="button" class="small" id="smsGo">✉ SMS küldése</button></div>
+      <div class="sub" id="smsS" style="font-size:14px"></div></div>
     <div class="cfgrow"><div class="cfgl">Gyorshívó névjegyek (a „GPS műszerfal” cím megérintésére jelennek meg)</div><div id="ctRows"></div></div>
     <div class="cfgrow"><div class="cfgl">TomTom API-kulcs (forgalmi adatokhoz)</div>
       <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
@@ -424,7 +445,7 @@
 
 <p class="foot">A magasság a GPS-vevő által mért érték, a tengerszint feletti magasságtól néhány métert eltérhet, és a vízszintes helyzetnél kevésbé pontos. Ha a böngésző nem ad magasságot, a mező „nincs adat” értéket mutat. Az emelkedőt a legutóbbi kb. 60 méteres szakasz magasságváltozásából számolja, ezért haladás közben mutat értéket, és néhány százalékkal ingadozhat. 2% alatt az utat síknak veszi. A gyorsulás a legutóbbi 2 másodperc sebességváltozásából számolódik (±3 m/s² a sáv széle), a sáv alatt látszik az adatforrás. A km/h érték tizedessel akkor látszik, ha a GPS-pozíciókból számolt, átlagolt sebesség legfeljebb 3 km/h-val tér el az autó értékétől, különben az autó egész értéke látszik. A „km/h” felirat zöld, ha számított érték látszik, szürke, ha az autó értéke. A név előtti „!” azt jelzi, hogy a kereszteződésnél a térképen nincs jelölt tábla vagy lámpa, tehát ott jobbkéz-szabály lehet, de a térkép hiányos lehet, ezért figyelj oda. A körforgalmat, az egyirányú utcákat és a behajtási tilalmakat az OpenStreetMap adataiból számolja, a táblákat nem látja, az időszakos tilalmakat pedig nem veszi figyelembe, ezért csak tájékoztató jellegű. A város és az utcák az OpenStreetMap adataiból jönnek (Overpass és Nominatim szolgáltatás), ehhez internetkapcsolat kell, és az aktuális pozíciót elküldi ezeknek a szolgáltatásoknak. Az időjárást az Open-Meteo adja, ehhez kb. 1 km pontosságra kerekített pozíciót küld. A sebességkorlát, a gyalogátkelők, a fekvőrendőrök és a vasúti átjárók is a térképről jönnek, ezért hiányozhatnak vagy elavultak lehetnek. A szaggatott sárga keretű sebességtábla becsült korlátot jelent: ha az út lakóút és nincs rajta korlát megadva, 50 km/h-val számol. Településen kívül (névtelen vagy számozott országúton, autóúton, gyors haladásnál földúton vagy névtelen mellékúton) az oldal útszám-jelvényt mutat, és 500 m-ig néz előre; a sebességkorlát ilyenkor ismeretlen esetben becsült (130 autópálya, 110 autóút, 90 többi út). A fagyveszély a levegő hőmérsékletéből és a csapadékból következik, az útfelszín ennél hidegebb lehet.</p>
 
-<p class="foot" id="ver">Verzió: 11.50</p>
+<p class="foot" id="ver">Verzió: 11.53</p>
 
 <script>
 (function () {
@@ -1653,6 +1674,18 @@
   function saveCalls() { try { localStorage.setItem("calls", JSON.stringify(CALLS)); } catch (e) {} }
   function cleanNum(x) { return (x || "").replace(/[^\d+]/g, ""); }
   function dial(num) { var a = document.createElement("a"); a.href = "tel:" + num; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+  (function () {
+    var n = $("smsN"), t = $("smsT");
+    try { n.value = localStorage.getItem("smsN") || ""; t.value = localStorage.getItem("smsT") || t.value; } catch (e) {}
+    $("smsGo").addEventListener("click", function () {
+      var num = cleanNum(n.value), txt = t.value || "";
+      try { localStorage.setItem("smsN", n.value); localStorage.setItem("smsT", txt); } catch (e) {}
+      if (num.length < 3) { $("smsS").textContent = "Adj meg egy telefonszámot."; return; }
+      var a = document.createElement("a"); a.href = "sms:" + num + "?body=" + encodeURIComponent(txt);
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      $("smsS").textContent = "SMS-ablak megnyitása kérve (" + num + "). Ha nem nyílt meg semmi, ez a böngésző nem tudja kezelni az SMS-linket.";
+    });
+  })();
   function blinkBtn(b) { b.classList.remove("blink"); void b.offsetWidth; b.classList.add("blink"); }
   function pressCall(i) { var num = cleanNum(CALLS[i].n); if (num.length >= 3) dial(num); }
   var zoneOn = [], manualUntil = 0, lastPaintKey = "", CONTACTS = [];
@@ -1694,7 +1727,7 @@
   var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.500l5 5L20 6.500"/></svg>';
   function chkBtn(i, key, cap) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chk" + (CALLS[i][key] ? " on" : "");
+    b.type = "button"; b.className = "chk" + (CALLS[i][key] ? " on" : ""); b.setAttribute("data-i", i); b.setAttribute("data-k", key);
     b.innerHTML = '<span class="bx">' + TICK + '</span><span></span>'; b.lastChild.textContent = cap;
     b.addEventListener("click", function (ev) {
       ev.stopPropagation(); CALLS[i][key] = !CALLS[i][key]; saveCalls(); b.classList.toggle("on", !!CALLS[i][key]);
@@ -1730,9 +1763,15 @@
     if (g.type && c.type && g.type !== c.type) return false;
     return g.core === c.core || c.core.indexOf(g.core) >= 0 || g.core.indexOf(c.core) >= 0;
   }
+  function setMet(i, k, on) {
+    var l = document.querySelectorAll('.chk[data-i="' + i + '"][data-k="' + k + '"]');
+    for (var q = 0; q < l.length; q++) l[q].classList.toggle("met", !!on);
+  }
   function autoCheck() {
     CALLS.forEach(function (e, i) {
       var num = cleanNum(e.n);
+      setMet(i, "au1", zoneOn[i] && inGateStreet(e));
+      setMet(i, "au2", zoneOn[i] && zoneDist[i] <= parseInt(CFG.autod, 10));
       if (!zoneOn[i] || num.length < 3) { fired[i] = false; if (e.au1 || e.au2) { e.au1 = e.au2 = false; saveCalls(); lastPaintKey = ""; lastAppKey = ""; } return; }
       if (fired[i] || !(e.au1 || e.au2)) return;
       if ((e.au1 && inGateStreet(e)) || (e.au2 && zoneDist[i] <= parseInt(CFG.autod, 10))) {
@@ -1757,21 +1796,32 @@
     }
     return w;
   }
+  var CT_COL = [["#e53935", "#fff"], ["#fb8c00", "#1b1000"], ["#fdd835", "#1b1600"], ["#7cb342", "#0f1c05"], ["#00acc1", "#00171b"], ["#1e88e5", "#fff"], ["#8e24aa", "#fff"], ["#ec407a", "#1c0410"], ["#8d6e63", "#fff"], ["#78909c", "#0b1318"]];
   function fillManual(bar) {
-    var cs = CONTACTS.filter(function (e) { return cleanNum(e.n).length >= 3; }), any = cs.length > 0, first = true;
-    cs.forEach(function (e) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "ct"; b.textContent = (e.l || e.n);
-      b.addEventListener("click", function () { blinkBtn(b); dial(cleanNum(e.n)); });
-      bar.appendChild(b);
-    });
-    CALLS.forEach(function (e, i) {
-      if (cleanNum(e.n).length < 3) return;
-      any = true;
-      if (first && cs.length) { var br = document.createElement("div"); br.style.flexBasis = "100%"; br.style.height = "0"; bar.appendChild(br); }
-      first = false;
-      var w = document.createElement("div"); w.className = "gatewrap"; w.appendChild(gateBtn(i)); bar.appendChild(w);
-    });
+    var any = false, last = -1, grid = document.createElement("div"), gg = document.createElement("div"), i;
+    grid.className = "ctgrid"; gg.className = "ctgrid g3";
+    CONTACTS.forEach(function (e, k) { if (cleanNum(e.n).length >= 3) last = k; });
+    for (i = 0; i <= last; i++) {
+      (function (k) {
+        var e = CONTACTS[k] || { l: "", n: "" };
+        if (cleanNum(e.n).length < 3) { grid.appendChild(document.createElement("div")); return; }
+        var c = CT_COL[k % CT_COL.length], b = document.createElement("button"), no = document.createElement("span"), lb = document.createElement("span");
+        b.type = "button"; b.className = "ct"; b.style.background = c[0]; b.style.color = c[1]; b.style.borderColor = "rgba(255,255,255,.5)";
+        no.className = "no"; no.textContent = String(k + 1); lb.className = "lb"; lb.textContent = e.l || e.n;
+        b.appendChild(no); b.appendChild(lb);
+        b.addEventListener("click", function () { blinkBtn(b); dial(cleanNum(e.n)); });
+        grid.appendChild(b); any = true;
+      })(i);
+    }
+    if (any) bar.appendChild(grid);
+    var lastG = -1;
+    CALLS.forEach(function (e, k) { if (cleanNum(e.n).length >= 3) lastG = k; });
+    for (i = 0; i <= lastG; i++) {
+      if (cleanNum(CALLS[i].n).length < 3) { gg.appendChild(document.createElement("div")); continue; }
+      var w = document.createElement("div"), gb = gateBtn(i), bd = document.createElement("span");
+      w.className = "gatewrap"; bd.className = "no"; bd.textContent = "ABCDEF".charAt(i); gb.insertBefore(bd, gb.firstChild); w.appendChild(gb); gg.appendChild(w); any = true;
+    }
+    if (lastG >= 0) bar.appendChild(gg);
     return any;
   }
   function paintCalls(force) {
@@ -1820,7 +1870,7 @@
     paintCalls();
   }
   $("ttl").addEventListener("click", function () { manualUntil = Date.now() < manualUntil ? 0 : Date.now() + 90000; paintCalls(); });
-  setInterval(zoneTick, 2000);
+  setInterval(zoneTick, 500);
   window.__appOpen = function (on) { appOpen = on; lastAppKey = ""; if (!on) appManualUntil = 0; else { paintAppBar(true); mirrorStrip(); } };
   window.__appQuick = function () { appManualUntil = Date.now() < appManualUntil ? 0 : Date.now() + 90000; lastAppKey = ""; paintAppBar(true); };
   (function () {
