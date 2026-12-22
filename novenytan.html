@@ -85,16 +85,16 @@
     #vu .vubar { height: 20px; }
   }
   #dirSeg, #dictBtn { display: none !important; }
-  .q img { display: block; margin: 0 auto; width: auto; max-width: 100%; height: auto; max-height: 56vh; min-width: min(100%, 420px); object-fit: contain; border-radius: 14px; cursor: zoom-in; }
+  .q img { display: block; margin: 0 auto; width: auto; max-width: 100%; height: auto; max-height: 46vh; min-width: min(100%, 340px); object-fit: contain; border-radius: 14px; cursor: zoom-in; }
   .q { font-size: inherit; }
-  @media (max-width: 640px) { .q img { max-height: 46vh; min-width: min(100%, 300px); } }
+  @media (max-width: 640px) { .q img { max-height: 38vh; min-width: min(100%, 250px); } }
   #imgFull { position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.94); display: none; align-items: center; justify-content: center; cursor: zoom-out; }
   #imgFull img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🌿 Növénytan <small>v1.2</small></h1>
+  <h1>🌿 Növénytan <small>v1.3</small></h1>
   <button class="small" id="closeBtn" type="button" aria-label="Bezár">✕<span class="lg"> Bezár</span></button>
   <button class="small" id="dictBtn" type="button" aria-label="Szótárak">📚<span class="lg"> Szótárak</span></button>
   <button class="small" id="setBtn" type="button" aria-label="Szavak és beállítások">⚙<span class="lg"> Szavak és beállítások</span></button>
@@ -800,10 +800,41 @@
   // ---------- kártya ----------
   function latName() { var l = (cur.en && cur.en !== cur.hu.split(" / ")[0]) ? cur.en : ""; return String(l).split(" / ")[0].replace(/\s*\([^)]*\)/g, "").replace(/\bx\s+/g, "").trim(); }
   function qa() { var f = cur.hu.split("/")[0].trim(); return { q: "", a: cur.hu, m: cur.hu + (cur.alt ? "/" + cur.alt : ""), as: f, ql: "hu-HU", al: "hu-HU", qn: "MI EZ A NÖVÉNY?", an: "név" }; }
+  // Latin név átírása magyaros latin kiejtésre (a magyar hang így olvassa helyesen)
+  function huLatin(t) {
+    var V = "aeiouyé";
+    return String(t).toLowerCase().replace(/ sp\.?(?= |$)/g, "").replace(/\bvar\./g, "varietasz").replace(/[a-zë]+/g, function (w) {
+      if (w === "hibridek" || w === "varietasz") return w;
+      var o = "", i = 0, c, n, r;
+      while (i < w.length) {
+        r = w.slice(i); c = w[i]; n = w[i + 1] || "";
+        if (/^sch/.test(r)) { o += "s"; i += 3; }
+        else if (/^ch/.test(r)) { o += "k"; i += 2; }
+        else if (/^ph/.test(r)) { o += "f"; i += 2; }
+        else if (/^(th|rh)/.test(r)) { o += c; i += 2; }
+        else if (/^cc(?=[eiy]|ae|oe)/.test(r)) { o += "kc"; i += 2; }
+        else if (c === "c") { o += /^c([eiy]|ae|oe)/.test(r) ? "c" : "k"; i++; }
+        else if (/^ae/.test(r)) { o += "é"; i += 2; }
+        else if (/^oe/.test(r)) { o += "ö"; i += 2; }
+        else if (/^qu/.test(r)) { o += "kv"; i += 2; }
+        else if (/^ngu[aeio]/.test(r)) { o += "ngv"; i += 3; }
+        else if (/^ti[aeiou]/.test(r) && !/[stx]/.test(w[i - 1] || " ")) { o += "ci"; i += 2; }
+        else if (/^ss/.test(r)) { o += "ssz"; i += 2; }
+        else if (c === "s") { o += (i > 0 && V.indexOf(w[i - 1]) >= 0 && n && V.indexOf(n) >= 0) ? "z" : "sz"; i++; }
+        else if (c === "x") { o += "ksz"; i++; }
+        else if (c === "y") { o += "i"; i++; }
+        else if (c === "w") { o += "v"; i++; }
+        else if (c === "ë") { o += "e"; i++; }
+        else { o += c; i++; }
+      }
+      return o;
+    });
+  }
+  window.__huLatin = huLatin;
   function speakAns(c) {
     var mode = $("readSel").value, la = latName(), t = 0;
-    if (mode === "la" && la) return speak(la, "la");
-    if (mode === "both" && la) return speak(c.as, c.al).then(function (a) { t = a || 0; return speak(la, "la"); }).then(function (b) { return t + (b || 0); });
+    if (mode === "la" && la) return speak(huLatin(la), c.al);
+    if (mode === "both" && la) return speak(c.as, c.al).then(function (a) { t = a || 0; return speak(huLatin(la), c.al); }).then(function (b) { return t + (b || 0); });
     return speak(c.as, c.al);
   }
   function newCard() {
